@@ -226,7 +226,17 @@ namespace SharpVox {
 			for(int32_t i = kAp2; i <= kAB; i++) {
 				_cb[i].onset_END_TIME = closureDur;
 				_cb[i].onset_VAL      = 0;
+				_cb[i].TAIL_START_time = _curPhonDur;
+				_cb[i].TAIL_offs       = 0;
+				_cb[i].TAIL_step       = 0;
 			}
+			// hold AF at the release level for the burst frames
+			_cb[kAF].onset_END_TIME = closureDur;
+			_cb[kAF].onset_VAL      = 0;
+			_cb[kAF].curP_START_Targ = (int16_t)kReleaseFrication;
+			_cb[kAF].TAIL_START_time = _curPhonDur;
+			_cb[kAF].TAIL_offs       = 0;
+			_cb[kAF].TAIL_step       = 0;
 		}
 
 		if((_prevPhonFlags & kStopF) != 0 && (_prevPhonFlags & kVoicedF) == 0 && (_curPhonFlags & kSonorant1F) != 0) {
