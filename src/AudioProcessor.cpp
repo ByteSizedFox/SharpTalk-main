@@ -979,10 +979,10 @@ namespace SharpVox {
 				goto STUFF_BUFF;
 			}
 
-			// EN rule: IX+N -> EN (syllabic N). "button" IX N -> EN, collapses the
-			// schwa into the syllabic nasal. Not applied when the stop before IX is B or G,
-			// or when the stop is D preceded by a vowel (prevents "hidden" flap context).
-			if(!isSinging && curPhon == _N_ && prevPhon == _IX_) {
+			// EN rule: IX+N -> EN (syllabic N). "button" IX N -> EN, collapses the schwa into the syllabic nasal
+			// not applied when the stop before IX is B or G or when the stop is D preceded by a vowel
+			if(!isSinging && curPhon == _N_ && prevPhon == _IX_ &&
+			   (prevCtrl & kWord_Start) == 0) {
 				if((prev2Flags & kPlosFricF) != 0 && prev2Phon != _B_ && prev2Phon != _G_) {
 					if(!(prev2Phon == _D_ && (prev3Flags & kVowelF) != 0)) {
 						_phonBuf2[_phonBuf2InIndex - 1] = _EN_;
