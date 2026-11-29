@@ -220,8 +220,10 @@ namespace SharpVox {
 				}
 			}
 			int32_t closureDur = _curPhonDur - burstDur;
-			if((_curPhonFlags & kAffricateF) != 0 && closureDur > 80 / kFrameTime) {
-				closureDur = 80 / kFrameTime;
+			if((_curPhonFlags & kAffricateF) != 0) {
+				if(closureDur > 60 / kFrameTime) {
+					closureDur = 60 / kFrameTime;
+				}
 			}
 			for(int32_t i = kAp2; i <= kAB; i++) {
 				_cb[i].onset_END_TIME = closureDur;
@@ -230,13 +232,36 @@ namespace SharpVox {
 				_cb[i].TAIL_offs       = 0;
 				_cb[i].TAIL_step       = 0;
 			}
-			// hold AF at the release level for the burst frames
+			// AF silent through the closure
 			_cb[kAF].onset_END_TIME = closureDur;
 			_cb[kAF].onset_VAL      = 0;
 			_cb[kAF].curP_START_Targ = (int16_t)kReleaseFrication;
 			_cb[kAF].TAIL_START_time = _curPhonDur;
 			_cb[kAF].TAIL_offs       = 0;
 			_cb[kAF].TAIL_step       = 0;
+
+			if((_curPhonFlags & kAffricateF) != 0) {
+				// Abrupt onset, flat to 35%, linear decay to zero at the boundary
+				int32_t fricFrames = _curPhonDur - closureDur;
+				int32_t holdFrames = (fricFrames * 35) / 100;
+				int32_t tailFrames = fricFrames - holdFrames;
+				if(tailFrames < 1) {
+					tailFrames = 1;
+				}
+				// ending on 0 also stops the next phonemes head ramp re-igniting it
+				for(int32_t i = kAp2; i <= kAB; i++) {
+					ControlBlock& cb   = _cb[i];
+					int32_t	      lvl  = cb.curP_START_Targ;
+					cb.TAIL_START_time = closureDur + holdFrames;
+					cb.TAIL_offs	   = 0;
+					cb.TAIL_step	   = -(((lvl << kStepSizeRes) + tailFrames - 1) / tailFrames);
+					cb.curP_END_Targ   = 0;
+				}
+				_cb[kAF].TAIL_START_time = closureDur + holdFrames;
+				_cb[kAF].TAIL_offs	 = 0;
+				_cb[kAF].TAIL_step	 = -(((kReleaseFrication << kStepSizeRes) + tailFrames - 1) / tailFrames);
+				_cb[kAF].curP_END_Targ	 = 0;
+			}
 		}
 
 		if((_prevPhonFlags & kStopF) != 0 && (_prevPhonFlags & kVoicedF) == 0 && (_curPhonFlags & kSonorant1F) != 0) {
@@ -750,10 +775,6 @@ namespace SharpVox {
 				if((PC(index + 1) & kPlosive_Release) != 0 && tv >= 4) {
 					tv -= 4;
 				}
-				// Affricate frication ran ~6 dB above EV's above 2 kHz
-				if((cur == _CH_ || cur == _JH_) && tv > 0) {
-					tv = (int16_t)(tv > 10 ? tv - 10 : 0);
-				}
 			}
 		}
 		return tv;
@@ -1016,6 +1037,8 @@ namespace SharpVox {
 			cb.nextP_START_Targ = (int16_t)GetFirstTarget(_curPhonBufIndex + 1);
 			cb.curTarget_OFFS   = 0;
 			cb.ptrToTargetList  = -1;
+			cb.onset_END_TIME = 0;
+			cb.onset_VAL	  = 0;
 
 			int16_t rawTarg = GetTargetRaw(_curPhonBufIndex);
 			if(rawTarg < kNoValue) {
@@ -1393,10 +1416,10 @@ namespace SharpVox {
 					_transTime = 70 / kFrameTime;
 				}
 			}
-			if(_curBlockIndex == kAp3 && (_curPhonFlags & kAffricateF) != 0) {
-				// Affricates hold Ap3 near zero during the stop closure, then ramp at release
-				_transTime  = _curPhonDur - 2;
-				_transLevel = cb.curP_START_Targ - 30;
+			// no head ramp, release steps straight from closure to full
+			if(_curBlockIndex >= kAp2 && (_curPhonFlags & kAffricateF) != 0) {
+				_transTime  = 0;
+				_transLevel = cb.curP_START_Targ;
 			}
 			if(_curBlockIndex == kAV && (_curPhonFlags & kPlosiveF) != 0) {
 				// Plosive AV onset is brief to reach the closure voicing state quickly
