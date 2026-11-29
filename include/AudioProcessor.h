@@ -59,7 +59,7 @@ namespace SharpVox {
 		static constexpr int32_t kMaxRamps	     = 256;
 		static constexpr int32_t kDur_One	     = 0x100;
 		static constexpr int32_t kDurStepRes	     = 8;
-		static constexpr int32_t kNormal_Speech_Rate = 180;
+		static constexpr int32_t kNormal_Speech_Rate = 236;
 		static constexpr int32_t kMinRate	     = 40;
 		// Post-scale duration floor for sonorant consonants (Klatt 1976
 		// incompressibility). Below this a nasal/liquid/glide has no time for its

@@ -233,17 +233,22 @@ namespace SharpVox {
 		if(_speechRate < kMinRate) {
 			_speechRate = kMinRate;
 		}
-		// _rateRatio: how much to scale durations relative to 180 wpm normal rate (16.16 fixed).
+		// _rateRatio: how much to scale durations relative to 236 wpm normal rate (16.16 fixed).
 		_rateRatio = ((int64_t)kNormal_Speech_Rate << 16) / _speechRate;
-		// _rateRatioLowGain: compressed ratio used for the rate-sensitive part of durations
-		// (phoneme intrinsic durations compress less than fixed additions at extreme speeds).
-		int64_t denominator = (((_speechRate - kNormal_Speech_Rate) * (int64_t)(k1pct * 60)) >> 16) + kNormal_Speech_Rate;
-		_rateRatioLowGain   = ((int64_t)kNormal_Speech_Rate << 16) / denominator;
-		// Blend the compressed core ratio toward the linear ratio at high rates so
-		// segment cores stop lagging the tempo (Janse et al. 2003).
-		int32_t linFrac = RateLin::FracQ16(_speechRate);
-		if(linFrac != 0) {
-			_rateRatioLowGain += ((_rateRatio - _rateRatioLowGain) * linFrac) >> 16;
+		if(_speechRate <= kNormal_Speech_Rate) {
+			// Linear below natural tempo.
+			_rateRatioLowGain = _rateRatio;
+		} else {
+			// _rateRatioLowGain: compressed ratio used for the rate-sensitive part of durations
+			// (phoneme intrinsic durations compress less than fixed additions at extreme speeds).
+			int64_t denominator = (((_speechRate - kNormal_Speech_Rate) * (int64_t)(k1pct * 60)) >> 16) + kNormal_Speech_Rate;
+			_rateRatioLowGain   = ((int64_t)kNormal_Speech_Rate << 16) / denominator;
+			// Blend the compressed core ratio toward the linear ratio at high rates so
+			// segment cores stop lagging the tempo (Janse et al. 2003).
+			int32_t linFrac = RateLin::FracQ16(_speechRate);
+			if(linFrac != 0) {
+				_rateRatioLowGain += ((_rateRatio - _rateRatioLowGain) * linFrac) >> 16;
+			}
 		}
 		_stressDuration = (int16_t)((_rateRatio * _stressDurTime) >> 16);
 	}
@@ -1260,19 +1265,17 @@ namespace SharpVox {
 
 	// Per-class duration balance applied on top of the Klatt/Hertz rules.
 	static double DurationClassScale(int16_t phon, bool stressed, int16_t nextPhon) {
-		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.79; // reduced / syllabic
+		(void)nextPhon;
+		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.62; // reduced / syllabic
 		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.64 : 0.58;		      // full vowels
-		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.74 : 0.68;		      // r-colored vowels, carry the R
-		if(phon >= _M_ && phon <= _NG_) return 1.40;				      // nasals
-		if(phon >= _W_ && phon <= _LX_) return 1.36;				      // liquids / glides
+		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.68 : 0.64;		      // r-colored vowels, carry the R
+		if(phon >= _M_ && phon <= _NG_) return 1.15;				      // nasals
+		if(phon >= _W_ && phon <= _LX_) return 1.15;				      // liquids / glides
 		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 1.10;   // voiced fricatives
 		if(phon >= _F_ && phon <= _HH_) return 1.30;				      // voiceless fricatives
-		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) {	      // stops
-			bool stopNext = (nextPhon >= _P_ && nextPhon <= _JH_) || nextPhon == _TX_ || nextPhon == _DD_;
-			return stopNext ? 1.0 : 1.25;
-		}
-		if(phon == _CH_ || phon == _JH_) return 1.25; // affricates
-		if(phon == _DX_) return 2.4;		      // flap, table min = max = 20 ms
+		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.0; // stops
+		if(phon == _CH_ || phon == _JH_) return 1.10; // affricates
+		if(phon == _DX_) return 2.0;		      // flap, table min = max = 20 ms
 		return 1.0;
 	}
 
@@ -1641,6 +1644,15 @@ namespace SharpVox {
 				d /= kFrameTime;
 				if(curPhon != _SIL_ && d < 8 / kFrameTime) {
 					d = 1;
+				}
+				// 35 ms stop floor.
+				if((curFlags & kStopF) != 0 && curPhon != _TX_ && curPhon != _DX_ &&
+				   d < 35 / kFrameTime) {
+					d = 35 / kFrameTime;
+				}
+				// 20 ms vowel floor.
+				if((curFlags & kVowelF) != 0 && d < 20 / kFrameTime) {
+					d = 20 / kFrameTime;
 				}
 				// Per-class floor after rate scaling: keep sonorant consonants above
 				// one frame so their formant target still registers at extreme rate.
@@ -2292,7 +2304,7 @@ namespace SharpVox {
 			bool	 useIX	      = (cur == _T_ || cur == _D_) || ((prevFlags & kFrontF) != 0);
 			_phonBuf2[i + 1]      = useIX ? _IX_ : _AX_;
 			_phonCtrlBuf2[i + 1]  = _phonCtrlBuf2[i] | kPlosive_Release;
-			_durBuf[i + 1]	      = 25 / kFrameTime;
+			_durBuf[i + 1]	      = 10 / kFrameTime;
 			_userPitchBuf2[i + 1] = _userPitchBuf2[i];
 			_userDurBuf2[i + 1]   = kDur_One;
 			_userNoteBuf2[i + 1]  = 0;

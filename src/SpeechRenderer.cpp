@@ -745,6 +745,8 @@ namespace SharpVox {
 				}
 				int32_t idx2 = tv + (_curBlockIndex - kAp2) + rank * 6;
 				tv	     = _voiceNoiseAmplitudeTable[idx2];
+				// DH + frication, Z high-passed bed
+				if(cur == _DH_) tv += 7;
 				if((PC(index + 1) & kPlosive_Release) != 0 && tv >= 4) {
 					tv -= 4;
 				}

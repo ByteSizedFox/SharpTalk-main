@@ -20,7 +20,7 @@ namespace SharpVox {
 #ifndef SVX_LIN_FULL
 #define SVX_LIN_FULL 350
 #endif
-		static constexpr int32_t kNormalRate = 180;	      // matches AudioProcessor baseline
+		static constexpr int32_t kNormalRate = 236;	      // matches AudioProcessor baseline
 		static constexpr int32_t kStart	     = SVX_LIN_START; // wpm: below this, natural timing
 		static constexpr int32_t kFull	     = SVX_LIN_FULL;  // wpm: at/above this, fully linear
 
