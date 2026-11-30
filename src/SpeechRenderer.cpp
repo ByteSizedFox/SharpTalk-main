@@ -218,6 +218,9 @@ namespace SharpVox {
 					// half burst before a stressed stop, full burst otherwise
 					burstDur >>= 1;
 				}
+			} else if((_curPhonFlags & kStopF) != 0 && (_nextPhonFlags & kStopF) != 0) {
+				// voiced stop before a stop is unreleased, its burst would mask the next release
+				burstDur = 0;
 			}
 			int32_t closureDur = _curPhonDur - burstDur;
 			if((_curPhonFlags & kAffricateF) != 0) {
@@ -241,9 +244,10 @@ namespace SharpVox {
 			_cb[kAF].TAIL_step       = 0;
 
 			if((_curPhonFlags & kAffricateF) != 0) {
-				// Abrupt onset, flat to 35%, linear decay to zero at the boundary
+				// Abrupt onset, flat to 35% (60% voiced), linear decay to zero at the boundary
+				// voiced frication runs on into the vowel onset where its voicing takes over
 				int32_t fricFrames = _curPhonDur - closureDur;
-				int32_t holdFrames = (fricFrames * 35) / 100;
+				int32_t holdFrames = (fricFrames * ((_curPhonFlags & kVoicedF) != 0 ? 60 : 35)) / 100;
 				int32_t tailFrames = fricFrames - holdFrames;
 				if(tailFrames < 1) {
 					tailFrames = 1;
@@ -261,6 +265,11 @@ namespace SharpVox {
 				_cb[kAF].TAIL_offs	 = 0;
 				_cb[kAF].TAIL_step	 = -(((kReleaseFrication << kStepSizeRes) + tailFrames - 1) / tailFrames);
 				_cb[kAF].curP_END_Targ	 = 0;
+				if((_curPhonFlags & kVoicedF) != 0) {
+					// voice bar through the closure, voicing proper resumes with the frication
+					_cb[kAV].onset_END_TIME = closureDur;
+					_cb[kAV].onset_VAL	= Tables::GetAmplitudeVoicing(_male, _D_);
+				}
 			}
 		}
 
