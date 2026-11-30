@@ -457,17 +457,17 @@ namespace SharpVox {
 		int16_t lo = _voice.LarynxOffset;
 		// Parallel frication bank: baseline formants scaled by TractScale (small
 		// tract -> higher frication). Not voice-tunable; user control was retired
-		// since it harms intelligibility. F6pBW=700 is the wide anti-whistle shelf.
+		// since it harms intelligibility. F6pBW=1000 is the wide anti-whistle shelf.
 		float	ts  = _voice.TractScale > 0 ? _voice.TractScale : 1.0f;
 		int16_t f4p = (int16_t)clamp11<int32_t>((int32_t)(3650 * ts) + lo, 100, 8000);
 		int16_t f5p = (int16_t)clamp11<int32_t>((int32_t)(4200 * ts) + lo, 100, 8000);
-		int16_t f6p = (int16_t)clamp11<int32_t>((int32_t)(6000 * ts) + lo, 100, 8000);
+		int16_t f6p = (int16_t)clamp11<int32_t>((int32_t)(6800 * ts) + lo, 100, 8000);
 		_synth.SetVoice(_voice.NGain, true,
 				(int16_t)clamp11<int32_t>(_voice.F4Freq + lo, 100, 8000), _voice.F4BW,
 				(int16_t)clamp11<int32_t>(_voice.F5Freq + lo, 100, 8000), _voice.F5BW,
 				f4p, 150,
 				f5p, 400,
-				f6p, 300,
+				f6p, 1000,
 				_voice.NasalBase, _voice.NasalBW,
 				_voice.AGain, _voice.ACycle);
 		_synth.Jitter	     = _voice.Jitter;
