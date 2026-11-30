@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
 project(sharpvox)
 
+include(GNUInstallDirs)
+
+option(SHARPVOX_INSTALL "Generate install rules for sharpvox" ${PROJECT_IS_TOP_LEVEL})
+
 file(GLOB SOURCES src/*.cpp platform/lib/*.cpp)
 if(NOT HAVE_MECAB)
 	list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/MeCabReader.cpp")
@@ -9,7 +13,14 @@ if(NOT HAVE_MECAB)
 endif()
 
 add_library(sharpvox STATIC ${SOURCES})
-target_include_directories(sharpvox PUBLIC include)
+add_library(sharpvox::sharpvox ALIAS sharpvox)
+
+target_include_directories(sharpvox PUBLIC
+	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/include>
+	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox>
+)
 
 if(HAVE_MECAB)
 	target_compile_definitions(sharpvox PUBLIC HAVE_MECAB)
@@ -19,7 +30,7 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
 	target_link_libraries(sharpvox PUBLIC m)
 endif()
 
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+if(PROJECT_IS_TOP_LEVEL)
 	file(GLOB CLI_SOURCES platform/cli/*.cpp)
 
 	add_executable(sharpvox-cli ${CLI_SOURCES})
@@ -34,4 +45,32 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 			target_link_libraries(sharpvox-cli PRIVATE ALSA::ALSA)
 		endif()
 	endif()
+endif()
+
+if(SHARPVOX_INSTALL)
+	include(CMakePackageConfigHelpers)
+
+	install(TARGETS sharpvox EXPORT sharpvoxTargets
+		ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+	)
+	install(DIRECTORY include/
+		DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/include
+		FILES_MATCHING PATTERN "*.h"
+	)
+	install(FILES platform/lib/SharpVox.h platform/lib/DTCompat.h
+		DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/platform/lib
+	)
+	if(TARGET sharpvox-cli)
+		install(TARGETS sharpvox-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+	endif()
+
+	file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/sharpvox-config.cmake"
+		"include(\"\${CMAKE_CURRENT_LIST_DIR}/sharpvoxTargets.cmake\")\n")
+	install(EXPORT sharpvoxTargets
+		NAMESPACE sharpvox::
+		DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/sharpvox
+	)
+	install(FILES "${CMAKE_CURRENT_BINARY_DIR}/sharpvox-config.cmake"
+		DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/sharpvox
+	)
 endif()
