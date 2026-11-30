@@ -233,7 +233,7 @@ namespace SharpVox {
 		if(_speechRate < kMinRate) {
 			_speechRate = kMinRate;
 		}
-		// _rateRatio: how much to scale durations relative to 236 wpm normal rate (16.16 fixed).
+		// _rateRatio: how much to scale durations relative to the normal rate (16.16 fixed).
 		_rateRatio = ((int64_t)kNormal_Speech_Rate << 16) / _speechRate;
 		if(_speechRate <= kNormal_Speech_Rate) {
 			// Linear below natural tempo.
@@ -1357,8 +1357,8 @@ namespace SharpVox {
 			// Japanese mora-timed duration (Port et al. 1987)
 			if((curCtrl & kJapaneseMora) != 0) {
 				int32_t targetMs = _userDurBuf2[i];
-				if(_speechRate != kNormal_Speech_Rate) {
-					targetMs = (int32_t)((targetMs * _rateRatio) >> 16);
+				if(_speechRate != kMora_Speech_Rate) {
+					targetMs = (int32_t)((targetMs * kMora_Speech_Rate) / _speechRate);
 				}
 				int32_t d  = targetMs / kFrameTime;
 				_durBuf[i] = std::max(d, (int32_t)1);
