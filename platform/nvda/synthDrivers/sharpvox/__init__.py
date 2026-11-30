@@ -26,6 +26,14 @@ def _load_dll():
 	return ctypes.CDLL(dll_path)
 
 
+def _get_output_device():
+	# NVDA 2025.1 moved outputDevice from [speech] to [audio]
+	try:
+		return config.conf["audio"]["outputDevice"]
+	except KeyError:
+		return config.conf["speech"]["outputDevice"]
+
+
 class SynthDriver(synthDriverHandler.SynthDriver):
 	name = "sharpvox"
 	description = "SharpVox TTS"
@@ -87,7 +95,7 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		sr = self._dll.sharpvox_get_sample_rate(self._handle)
 		self._player = nvwave.WavePlayer(
 			channels=1, samplesPerSec=sr, bitsPerSample=16,
-			outputDevice=config.conf["audio"]["outputDevice"])
+			outputDevice=_get_output_device())
 
 		self._rate = 50
 		self._pitch = 50
