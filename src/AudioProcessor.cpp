@@ -902,11 +902,15 @@ namespace SharpVox {
 		_phonBuf2InIndex       = 0;
 		int16_t lastStoredPhon = _SIL_;
 		int16_t lastUserPitch  = 0;
+		bool	contentWord    = false;
 
 		for(int32_t outIdx = 0; outIdx < _phonBuf1InIndex; outIdx++) {
 			int16_t	 curPhon  = _phonBuf1[outIdx];
 			int64_t	 curCtrl  = _phonCtrlBuf1[outIdx];
 			uint32_t curFlags = Tables::GetFeatureFlags(curPhon);
+			if((curCtrl & kWord_Start) != 0) {
+				contentWord = (curCtrl & kContent_Word) != 0;
+			}
 
 			// next
 			int16_t nextPhon, next2Phon, next3Phon;
@@ -1055,6 +1059,13 @@ namespace SharpVox {
 				targetPhon = _IY_;
 			}
 
+			// unstressed "to" before a consonant reduces to "tuh", stressed "two"/"too" keep UW
+			if(curPhon == _UW_ && prevPhon == _T_ && (prevCtrl & kWord_Initial_Consonant) != 0 &&
+			   (curCtrl & kSyllableTypeField) >= kWord_End && (curCtrl & kPrimOrEmphStress) == 0 &&
+			   (nextFlags & kVowelF) == 0 && nextPhon != _SIL_) {
+				targetPhon = _AX_;
+			}
+
 			// EHnd -> AEnd rule: stressed "end" is commonly realized as [AEnd] in connected speech.
 			if(curPhon == _SIL_ && nextPhon == _EH_ && next2Phon == _N_ &&
 			   next3Phon == _D_ && (nextCtrl & kPrimOrEmphStress) != 0) {
@@ -1068,6 +1079,11 @@ namespace SharpVox {
 			// boundary and prevents the two vowels from merging into a diphthong.
 			if((curFlags & kVowelF) != 0 && (nextFlags & kVowelF) != 0 &&
 			   (nextCtrl & kPrimOrEmphStress) != 0 && (curCtrl & kWord_End) != 0) {
+				insertGlot = true;
+			}
+			// Same break after an obstruent final content word so the coda is not resyllabified ("juice|of")
+			if(contentWord && (curFlags & kPlosFricF) != 0 && (nextFlags & kVowelF) != 0 &&
+			   (nextCtrl & kWord_Start) != 0) {
 				insertGlot = true;
 			}
 
@@ -1121,11 +1137,10 @@ namespace SharpVox {
 					}
 				}
 
-				if((nextFlags & kVowelF) != 0 &&
+				// word final T and D keep their closure and burst across word boundary
+				if((nextFlags & kVowelF) != 0 && (nextCtrl & kWord_Start) == 0 &&
 				   (lastPhonFlags & kSonorantF) != 0 && (lastPhonFlags & kNasalF) == 0) {
-					if((nextCtrl & kWord_Start) != 0) {
-						targetPhon = _DX_;
-					} else if((curCtrl & kPrimOrEmphStress) == 0) {
+					if((curCtrl & kPrimOrEmphStress) == 0) {
 						if((curCtrl & kWord_Initial_Consonant) != 0) {
 							if(nextPhon == _AX_ || nextPhon == _IX_ || nextPhon == _UH_) {
 								targetPhon = _DX_;
@@ -1164,17 +1179,6 @@ namespace SharpVox {
 				}
 			}
 		SKIP_FLAP:
-
-			// Unstressed DH after a D becomes the voiced dental DD; after a nasal it is
-			// absorbed into the nasal. Only D qualifies, since voicing a preceding T
-			// turns "hit the" into "hid duh".
-			if(curPhon == _DH_ && (curCtrl & kPrimaryStress) == 0) {
-				if(lastStoredPhon == _D_) {
-					targetPhon = _DD_;
-				} else if(lastStoredPhon == _N_) {
-					targetPhon = _N_;
-				}
-			}
 
 			// H deletion (Hertz 1982 rule 9): non-word-initial HH before an unstressed vowel
 			// is typically elided in connected speech ("tell him" -> "tell-im").
@@ -1267,12 +1271,12 @@ namespace SharpVox {
 	static double DurationClassScale(int16_t phon, bool stressed, int16_t nextPhon) {
 		(void)nextPhon;
 		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.62; // reduced / syllabic
-		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.64 : 0.58;		      // full vowels
+		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.72 : 0.64;		      // full vowels
 		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.68 : 0.64;		      // r-colored vowels, carry the R
 		if(phon >= _M_ && phon <= _NG_) return 1.15;				      // nasals
 		if(phon >= _W_ && phon <= _LX_) return 1.15;				      // liquids / glides
-		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 1.10;   // voiced fricatives
-		if(phon >= _F_ && phon <= _HH_) return 1.30;				      // voiceless fricatives
+		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 0.95;   // voiced fricatives
+		if(phon >= _F_ && phon <= _HH_) return 1.10;				      // voiceless fricatives
 		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.0; // stops
 		if(phon == _CH_ || phon == _JH_) return 1.10; // affricates
 		if(phon == _DX_) return 2.0;		      // flap, table min = max = 20 ms
@@ -1436,10 +1440,10 @@ namespace SharpVox {
 			}
 
 			// Non-word-initial consonant shortening (Klatt 1976, Table III Rule 1, K=0.70).
+			// word final obstruents are exempt from this, they hold the juncture and run as long as onsets
 			if(!curIsVowel && (curCtrl & kWord_Initial_Consonant) == 0) {
-				if((curFlags & kFric) != 0 && (curSylType & kWord_End) != 0) {
-					fixedDur += 20;
-				} else {
+				bool finalObstruent = (curFlags & (kFric | kStopF)) != 0 && ((nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_);
+				if(!finalObstruent) {
 					percent = (int32_t)((int64_t)percent * 70 * pct >> 16);
 				}
 			}
@@ -1541,11 +1545,9 @@ namespace SharpVox {
 				   (prevCtrl & kWord_Initial_Consonant) == 0) {
 					fixedDur += 25;
 				}
-				if(nextPhon == _LX_) {
-					fixedDur -= 20;
-				}
 			} else if((curFlags & kConsonantF) != 0) {
-				if((nextFlags & kConsonantF) != 0 && curSylType < kTerm_End) {
+				// cluster shortening stays inside the word so the juncture keeps both consonants long (Lehiste 1960)
+				if((nextFlags & kConsonantF) != 0 && curSylType < kTerm_End && (nextCtrl & kWord_Start) == 0) {
 					int64_t num1 = k1pct * 55;
 					if((curFlags & kNasalF) != 0 && (nextCtrl & kWord_Initial_Consonant) != 0) {
 						num1 = k1pct * 150;
@@ -1573,11 +1575,15 @@ namespace SharpVox {
 					percent = (int32_t)((int64_t)percent * num1 >> 16);
 				}
 
-				if((prevFlags & kConsonantF) != 0) {
+				if((prevFlags & kConsonantF) != 0 && (curCtrl & kWord_Start) == 0) {
 					int64_t num1 = k1pct * 55;
 					minDur -= minDur >> 2;
+					bool wordFinal = (nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_;
 					if((curFlags & kStopF) != 0) {
-						if(prevPhon == _S_) {
+						if(wordFinal) {
+							// word-final stop closures carry the juncture ("and|", "pink|")
+							num1 = k1pct * 85;
+						} else if(prevPhon == _S_) {
 							num1 = k1pct * 60;
 						} else if((prevFlags & kNasalF) != 0 && curStress == 0) {
 							num1 = k1pct * 10;
@@ -1631,8 +1637,9 @@ namespace SharpVox {
 				}
 				if((curCtrl & kJapaneseMora) == 0) {
 					double sc = DurationClassScale(curPhon, (curStress & kPrimOrEmphStress) != 0, nextPhon);
-					// Function-word reduction, EV vowels in function words run ~60% of content-word vowels
-					if(!contentWord && (curCtrl & kPronounWord) == 0) {
+					// Function-word reduction, EV vowels in function words run ~60% of content-word vowels.
+					// schwa and IH are already near their floors and are left alone so "the", "a", "is" keep a nucleus
+					if(!contentWord && (curCtrl & kPronounWord) == 0 && curPhon != _AX_ && curPhon != _IX_ && curPhon != _IH_) {
 						sc *= curIsVowel ? 0.8 : 0.9;
 					}
 					durHold = (int32_t)(durHold * sc + 0.5);

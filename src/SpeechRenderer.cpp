@@ -281,14 +281,14 @@ namespace SharpVox {
 			_cb[kAV].onset_VAL = 0;
 			// drive the voiceless release from PAP
 			_cb[kAF].onset_VAL = (int16_t)kReleaseFrication;
-			if((_curPhonCtrl & kVowelF) == 0) {
+			if((_curPhonFlags & kVowelF) == 0) {
 				// Non-vowel sonorant context: Lisker & Abramson measured VOT before vowels;
 				// Klatt (1975) found longer VOT before sonorant consonants, but the absolute
 				// values are not tabulated by place, so the window is reset and extended below.
 				rel = 25 / kFrameTime;
 				_cb[kAF].onset_VAL -= 3;
 			}
-			if((_curPhonCtrl & kLiqGlideF) != 0 || _curPhon == _ER_) {
+			if((_curPhonFlags & kLiqGlideF) != 0 || _curPhon == _ER_) {
 				_cb[kAF].onset_VAL += 3;
 			}
 			// /s/-stop cluster: Klatt (1975) Table 1 cluster VOT by stop place of articulation.
@@ -306,7 +306,7 @@ namespace SharpVox {
 						rel = 23 / kFrameTime;
 					}
 				}
-			} else if((_curPhonCtrl & kVowelF) == 0) {
+			} else if((_curPhonFlags & kVowelF) == 0) {
 				rel += 20 / kFrameTime;
 			}
 			if((_curPhonCtrl & kBoundryTypeField) != 0) {
@@ -770,8 +770,6 @@ namespace SharpVox {
 				}
 				int32_t idx2 = tv + (_curBlockIndex - kAp2) + rank * 6;
 				tv	     = _voiceNoiseAmplitudeTable[idx2];
-				// DH + frication, Z high-passed bed
-				if(cur == _DH_) tv += 7;
 				if((PC(index + 1) & kPlosive_Release) != 0 && tv >= 4) {
 					tv -= 4;
 				}
@@ -1429,6 +1427,10 @@ namespace SharpVox {
 					// voicing carries into the closure after a sonorant
 					_transLevel = cb.prevP_END_Targ;
 					_transTime  = ((_curPhonFlags & kVoicedF) != 0 ? 30 : 25) / kFrameTime;
+					if((_curPhonCtrl & kWord_Start) != 0) {
+						// voicing dies quickly at a word juncture, so the closure gap marks the boundary
+						_transTime = ((_curPhonFlags & kVoicedF) != 0 ? 20 : 10) / kFrameTime;
+					}
 				}
 			}
 			if(_curBlockIndex == kAF) {
