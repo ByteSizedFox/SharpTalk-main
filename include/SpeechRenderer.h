@@ -152,6 +152,9 @@ namespace SharpVox {
 		static constexpr int32_t kFrameTime	     = 5;
 		static constexpr int32_t kFormantHeadMs	     = 30; // vowel formant transition length
 		static constexpr int32_t kVowelDriftPct	     = 30; // vowel drift toward the next segment
+		static constexpr int32_t kVCLocusPct	     = 85; // share of the V-C locus excursion reached at closure
+		static constexpr int32_t kVCTransMs	     = 50; // minimum V-C transition length
+		static constexpr int32_t kVCLabialPct	     = 60; // share of the way to a labial target reached at closure
 		static constexpr int32_t kMinVowelCoreFrames = 2;
 		// Overridable via -D at build time; defaults are the shipped values.
 #ifndef SVX_MIN_TRANS_FRAMES

@@ -1081,9 +1081,10 @@ namespace SharpVox {
 			   (nextCtrl & kPrimOrEmphStress) != 0 && (curCtrl & kWord_End) != 0) {
 				insertGlot = true;
 			}
-			// Same break after an obstruent final content word so the coda is not resyllabified ("juice|of")
+			// Same break after an obstruent final content word before a stressed vowel ("juice|own")
+			// unstressed function words link instead, a glottal there read as an extra stop ("pot of")
 			if(contentWord && (curFlags & kPlosFricF) != 0 && (nextFlags & kVowelF) != 0 &&
-			   (nextCtrl & kWord_Start) != 0) {
+			   (nextCtrl & kWord_Start) != 0 && (nextCtrl & kPrimOrEmphStress) != 0) {
 				insertGlot = true;
 			}
 
@@ -1271,8 +1272,9 @@ namespace SharpVox {
 	static double DurationClassScale(int16_t phon, bool stressed, int16_t nextPhon) {
 		(void)nextPhon;
 		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.62; // reduced / syllabic
-		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.72 : 0.64;		      // full vowels
-		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.68 : 0.64;		      // r-colored vowels, carry the R
+		if(phon == _ER_) return stressed ? 1.30 : 1.05;				      // ER carries the R like AR/OR
+		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.86 : 0.70;		      // full vowels
+		if(phon >= _IR_ && phon <= _UR_) return stressed ? 1.05 : 0.85;		      // r-colored vowels, carry the R
 		if(phon >= _M_ && phon <= _NG_) return 1.15;				      // nasals
 		if(phon >= _W_ && phon <= _LX_) return 1.15;				      // liquids / glides
 		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 0.95;   // voiced fricatives
@@ -1446,6 +1448,11 @@ namespace SharpVox {
 				if(!finalObstruent) {
 					percent = (int32_t)((int64_t)percent * 70 * pct >> 16);
 				}
+			}
+
+			// Word-final consonant lengthening, codas run ~1.35x onsets in the Piper reference
+			if(!curIsVowel && (curFlags & kConsonantF) != 0 && ((nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_)) {
+				percent = (int32_t)((int64_t)percent * 135 * pct >> 16);
 			}
 
 			// Unstressed shortening

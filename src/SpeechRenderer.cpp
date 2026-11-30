@@ -275,17 +275,17 @@ namespace SharpVox {
 
 		if((_prevPhonFlags & kStopF) != 0 && (_prevPhonFlags & kVoicedF) == 0 && (_curPhonFlags & kSonorant1F) != 0) {
 			// Aspirated release from a preceding voiceless stop into this sonorant.
-			// Lisker & Abramson (1964) Table 6: American English, 4-speaker averages:
-			//   /p/ 58ms  /t/ 70ms  /k/ 80ms
+			// Lisker & Abramson (1964) isolated words give /p/ 58 /t/ 70 /k/ 80 ms; connected
+			// speech runs shorter, so these follow the Piper reference (~48 ms) instead.
 			// Front vowels use a lower AF amplitude because the high-frequency spectral
 			// tilt of the front vocal tract already emphasizes the aspiration region.
 			int32_t rel;
 			if((_prevPhonFlags & kLabialF) != 0) {
-				rel = 58 / kFrameTime;
+				rel = 45 / kFrameTime;
 			} else if((_prevPhonFlags & kVelar) != 0) {
-				rel = 80 / kFrameTime;
+				rel = 52 / kFrameTime;
 			} else {
-				rel = 70 / kFrameTime;
+				rel = 48 / kFrameTime;
 			}
 			_cb[kAV].onset_VAL = 0;
 			// drive the voiceless release from PAP
@@ -1191,9 +1191,20 @@ namespace SharpVox {
 					if(core < 0) core = 0;
 					if(headTime > _curPhonDur - core) headTime = _curPhonDur - core;
 					if(headTime < 0) headTime = 0;
-					if(rawTarg >= kNoValue) {
+					int32_t room = _curPhonDur - headTime - core;
+					bool	vcLocus = _nextPhon != _SIL_ && (_nextPhonFlags & kVowelF) == 0 && Tables::GetForwardRank(_nextPhon) == kConsonantR;
+					if(vcLocus) {
+						// VC: run the locus transition inside the vowel so it lands before the closure
+						// diphthongs too, else the place cue for "drapes" falls in the silent closure
+						tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) * kVCLocusPct / 100;
+						if((_nextPhonFlags & kLabialF) != 0) {
+							// labial closure lowers every formant, aim at the consonant target itself
+							tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) * kVCLabialPct / 100;
+						}
+						tailTime  = std::min(std::max(tailTime, (int32_t)(kVCTransMs / kFrameTime)), room);
+					} else if(rawTarg >= kNoValue) {
 						tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) * kVowelDriftPct / 100;
-						tailTime  = _curPhonDur - headTime - core;
+						tailTime  = room;
 					} else {
 						tailTime = 0;
 					}
