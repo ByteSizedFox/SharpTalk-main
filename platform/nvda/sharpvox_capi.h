@@ -34,6 +34,9 @@ SHARPVOX_API int32_t sharpvox_get_pitch(SharpVoxHandle h);
 SHARPVOX_API void sharpvox_set_volume(SharpVoxHandle h, float vol);
 SHARPVOX_API float sharpvox_get_volume(SharpVoxHandle h);
 
+// Loads a voice preset by name; returns its default pitch in Hz, or 0 if unknown
+SHARPVOX_API int32_t sharpvox_set_voice(SharpVoxHandle h, const char* name);
+
 SHARPVOX_API int32_t sharpvox_get_sample_rate(SharpVoxHandle h);
 
 #ifdef __cplusplus

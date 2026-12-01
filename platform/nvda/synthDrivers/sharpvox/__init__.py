@@ -2,12 +2,14 @@ import ctypes
 import os
 import queue
 import threading
+from collections import OrderedDict
 
 import addonHandler
 import config
 import nvwave
 import synthDriverHandler
 from logHandler import log
+from synthDriverHandler import VoiceInfo
 from speech.commands import IndexCommand
 
 addonHandler.initTranslation()
@@ -19,6 +21,12 @@ _MIN_RATE = 40
 _MAX_RATE = 600
 _MIN_PITCH = 40
 _MAX_PITCH = 800
+
+# preset ids passed to sharpvox_set_voice, paul is the default
+_VOICES = (
+	"paul", "beth", "chris", "deborah", "jack", "jess",
+	"john", "matt", "pirate", "tommy", "whisper",
+)
 
 
 def _load_dll():
@@ -44,6 +52,7 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		synthDriverHandler.synthDoneSpeaking,
 	}
 	supportedSettings = (
+		synthDriverHandler.SynthDriver.VoiceSetting(),
 		synthDriverHandler.SynthDriver.RateSetting(),
 		synthDriverHandler.SynthDriver.PitchSetting(),
 		synthDriverHandler.SynthDriver.VolumeSetting(),
@@ -85,6 +94,8 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		self._dll.sharpvox_set_volume.argtypes = [ctypes.c_void_p, ctypes.c_float]
 		self._dll.sharpvox_get_volume.argtypes = [ctypes.c_void_p]
 		self._dll.sharpvox_get_volume.restype = ctypes.c_float
+		self._dll.sharpvox_set_voice.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+		self._dll.sharpvox_set_voice.restype = ctypes.c_int32
 		self._dll.sharpvox_get_sample_rate.argtypes = [ctypes.c_void_p]
 		self._dll.sharpvox_get_sample_rate.restype = ctypes.c_int32
 
@@ -97,6 +108,7 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 			channels=1, samplesPerSec=sr, bitsPerSample=16,
 			outputDevice=_get_output_device())
 
+		self._voice = _VOICES[0]
 		self._rate = 50
 		self._pitch = 50
 		self._volume = 100
@@ -175,6 +187,23 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		self._player.close()
 		self._dll.sharpvox_destroy(self._handle)
 		self._handle = None
+
+	def _getAvailableVoices(self):
+		return OrderedDict(
+			(v, VoiceInfo(v, v.capitalize(), "en")) for v in _VOICES)
+
+	def _get_voice(self):
+		return self._voice
+
+	def _set_voice(self, v):
+		hz = self._dll.sharpvox_set_voice(self._handle, v.encode("ascii"))
+		if not hz:
+			log.error("SharpVox: unknown voice %s", v)
+			return
+		self._voice = v
+		# the preset brings its own pitch, so move the slider to match
+		frac = (hz - _MIN_PITCH) / float(_MAX_PITCH - _MIN_PITCH)
+		self._pitch = max(0, min(100, int(round(frac * 100))))
 
 	def _get_rate(self):
 		return self._rate

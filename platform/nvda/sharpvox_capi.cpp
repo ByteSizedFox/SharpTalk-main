@@ -12,6 +12,7 @@
 #endif
 
 #include "../lib/SharpVox.h"
+#include "../../include/VoicePresets.h"
 
 struct SharpVoxCtx {
     SharpVox::SharpVoxSpeaker speaker;
@@ -23,6 +24,7 @@ struct SharpVoxCtx {
     int32_t pend_rate = 200;
     int32_t pend_pitch = 122;
     float   pend_volume = 1.0f;
+    SharpVox::VoiceData pend_voice = SharpVox::VoiceData::baseline_voice();
     bool    params_dirty = false;
 
 #ifdef _WIN32
@@ -50,7 +52,11 @@ struct SharpVoxCtx {
         speaker.Rate = pend_rate;
         speaker.PitchHz = pend_pitch;
         speaker.AudioVolume = pend_volume;
-        speaker.ApplyVoice();
+        // rate and pitch override the preset's own values
+        SharpVox::VoiceData v = pend_voice;
+        v.Rate = static_cast<int16_t>(pend_rate);
+        v.PitchHz = static_cast<int16_t>(pend_pitch);
+        speaker.ApplyVoiceData(v);
         params_dirty = false;
     }
 };
@@ -120,8 +126,7 @@ void sharpvox_set_rate(SharpVoxHandle h, int32_t rate) {
     if (ctx->is_speaking()) {
         ctx->params_dirty = true;
     } else {
-        ctx->speaker.Rate = rate;
-        ctx->speaker.ApplyVoice();
+        ctx->flushParamsLocked();
     }
     ctx->unlock();
 }
@@ -139,8 +144,7 @@ void sharpvox_set_pitch(SharpVoxHandle h, int32_t hz) {
     if (ctx->is_speaking()) {
         ctx->params_dirty = true;
     } else {
-        ctx->speaker.PitchHz = hz;
-        ctx->speaker.ApplyVoice();
+        ctx->flushParamsLocked();
     }
     ctx->unlock();
 }
@@ -158,8 +162,7 @@ void sharpvox_set_volume(SharpVoxHandle h, float vol) {
     if (ctx->is_speaking()) {
         ctx->params_dirty = true;
     } else {
-        ctx->speaker.AudioVolume = vol;
-        ctx->speaker.ApplyVoice();
+        ctx->flushParamsLocked();
     }
     ctx->unlock();
 }
@@ -167,6 +170,23 @@ void sharpvox_set_volume(SharpVoxHandle h, float vol) {
 float sharpvox_get_volume(SharpVoxHandle h) {
     if (!h) return 1.0f;
     return static_cast<SharpVoxCtx*>(h)->speaker.AudioVolume;
+}
+
+int32_t sharpvox_set_voice(SharpVoxHandle h, const char* name) {
+    if (!h || !name) return 0;
+    SharpVox::VoiceData voice;
+    if (!SharpVox::VoicePresets::TryGet(name, voice)) return 0;
+    auto* ctx = static_cast<SharpVoxCtx*>(h);
+    ctx->lock();
+    ctx->pend_voice = voice;
+    ctx->pend_pitch = voice.PitchHz;
+    if (ctx->is_speaking()) {
+        ctx->params_dirty = true;
+    } else {
+        ctx->flushParamsLocked();
+    }
+    ctx->unlock();
+    return voice.PitchHz;
 }
 
 int32_t sharpvox_get_sample_rate(SharpVoxHandle h) {
