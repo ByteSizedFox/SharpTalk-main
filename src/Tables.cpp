@@ -432,10 +432,10 @@ namespace SharpVox {
 	const int16_t Tables::BoundaryDurationTable[] =
 	    {
 		0,   // 0: unused
-		350, // 1: kBND_Pause (comma)
-		600, // 2: kBND_Decl (declarative)
-		600, // 3: kBND_Quest (yes-no question)
-		600, // 4: kBND_Emph (exclamation)
+		150, // 1: kBND_Pause (comma)
+		220, // 2: kBND_Decl (declarative)
+		220, // 3: kBND_Quest (yes-no question)
+		220, // 4: kBND_Emph (exclamation)
 		300, // 5: kBND_Paren_L
 		200, // 6: kBND_Paren_R
 		155, // 7: kBND_Sep1

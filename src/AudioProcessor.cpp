@@ -1271,16 +1271,16 @@ namespace SharpVox {
 	// Per-class duration balance applied on top of the Klatt/Hertz rules.
 	static double DurationClassScale(int16_t phon, bool stressed, int16_t nextPhon) {
 		(void)nextPhon;
-		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.62; // reduced / syllabic
-		if(phon == _ER_) return stressed ? 1.30 : 1.05;				      // ER carries the R like AR/OR
-		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.86 : 0.70;		      // full vowels
-		if(phon >= _IR_ && phon <= _UR_) return stressed ? 1.05 : 0.85;		      // r-colored vowels, carry the R
-		if(phon >= _M_ && phon <= _NG_) return 1.15;				      // nasals
-		if(phon >= _W_ && phon <= _LX_) return 1.15;				      // liquids / glides
-		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 0.95;   // voiced fricatives
-		if(phon >= _F_ && phon <= _HH_) return 1.10;				      // voiceless fricatives
-		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.0; // stops
-		if(phon == _CH_ || phon == _JH_) return 1.10; // affricates
+		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.48; // reduced / syllabic
+		if(phon == _ER_) return stressed ? 0.95 : 0.76;				      // ER carries the R like AR/OR
+		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.64 : 0.52;		      // full vowels
+		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.76 : 0.61;		      // r-colored vowels, carry the R
+		if(phon >= _M_ && phon <= _NG_) return 1.59;				      // nasals
+		if(phon >= _W_ && phon <= _LX_) return 1.96;				      // liquids / glides
+		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 1.09;   // voiced fricatives
+		if(phon >= _F_ && phon <= _HH_) return 1.27;				      // voiceless fricatives
+		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.14; // stops
+		if(phon == _CH_ || phon == _JH_) return 1.17; // affricates
 		if(phon == _DX_) return 2.0;		      // flap, table min = max = 20 ms
 		return 1.0;
 	}
