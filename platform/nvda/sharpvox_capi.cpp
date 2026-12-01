@@ -189,6 +189,41 @@ int32_t sharpvox_set_voice(SharpVoxHandle h, const char* name) {
     return voice.PitchHz;
 }
 
+int sharpvox_set_param(SharpVoxHandle h, const char* name, float value) {
+    if (!h || !name) return 0;
+    auto* ctx = static_cast<SharpVoxCtx*>(h);
+    ctx->lock();
+    bool ok = SharpVox::VoicePresets::SetParam(ctx->pend_voice, name, value);
+    if (ok) {
+        if (ctx->is_speaking()) {
+            ctx->params_dirty = true;
+        } else {
+            ctx->flushParamsLocked();
+        }
+    }
+    ctx->unlock();
+    return ok ? 1 : 0;
+}
+
+int sharpvox_get_param(SharpVoxHandle h, const char* name, float* out) {
+    if (!h || !name || !out) return 0;
+    auto* ctx = static_cast<SharpVoxCtx*>(h);
+    int ok = 1;
+    ctx->lock();
+    const SharpVox::VoiceData& v = ctx->pend_voice;
+    if (std::strcmp(name, "intonation") == 0) {
+        *out = v.Intonation;
+    } else if (std::strcmp(name, "tract") == 0) {
+        *out = v.TractScale;
+    } else if (std::strcmp(name, "breath") == 0) {
+        *out = v.BreathAmt;
+    } else {
+        ok = 0;
+    }
+    ctx->unlock();
+    return ok;
+}
+
 int32_t sharpvox_get_sample_rate(SharpVoxHandle h) {
     if (!h) return 22050;
     return static_cast<SharpVoxCtx*>(h)->speaker.SampleRate;

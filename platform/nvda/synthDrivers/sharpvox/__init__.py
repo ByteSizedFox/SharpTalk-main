@@ -8,6 +8,7 @@ import addonHandler
 import config
 import nvwave
 import synthDriverHandler
+from autoSettingsUtils.driverSetting import NumericDriverSetting
 from logHandler import log
 from synthDriverHandler import VoiceInfo
 from speech.commands import IndexCommand
@@ -27,6 +28,13 @@ _VOICES = (
 	"paul", "beth", "chris", "deborah", "jack", "jess",
 	"john", "matt", "pirate", "tommy", "whisper",
 )
+
+# setting id -> (engine param, value at slider 0, value at slider 100)
+_PARAMS = {
+	"inflection": ("intonation", 0, 200),
+	"headSize": ("tract", 0.75, 1.25),
+	"breathiness": ("breath", 0, 100),
+}
 
 
 def _load_dll():
@@ -56,6 +64,12 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		synthDriverHandler.SynthDriver.RateSetting(),
 		synthDriverHandler.SynthDriver.PitchSetting(),
 		synthDriverHandler.SynthDriver.VolumeSetting(),
+		synthDriverHandler.SynthDriver.InflectionSetting(),
+		NumericDriverSetting(
+			"headSize", _("&Head size"), availableInSettingsRing=True),
+		NumericDriverSetting(
+			"breathiness", _("&Breathiness"), availableInSettingsRing=True,
+			defaultVal=0),
 	)
 
 	@classmethod
@@ -96,6 +110,14 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		self._dll.sharpvox_get_volume.restype = ctypes.c_float
 		self._dll.sharpvox_set_voice.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
 		self._dll.sharpvox_set_voice.restype = ctypes.c_int32
+		self._dll.sharpvox_set_param.argtypes = [
+			ctypes.c_void_p, ctypes.c_char_p, ctypes.c_float,
+		]
+		self._dll.sharpvox_set_param.restype = ctypes.c_int
+		self._dll.sharpvox_get_param.argtypes = [
+			ctypes.c_void_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_float),
+		]
+		self._dll.sharpvox_get_param.restype = ctypes.c_int
 		self._dll.sharpvox_get_sample_rate.argtypes = [ctypes.c_void_p]
 		self._dll.sharpvox_get_sample_rate.restype = ctypes.c_int32
 
@@ -112,6 +134,8 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		self._rate = 50
 		self._pitch = 50
 		self._volume = 100
+		self._params = {}
+		self._readParams()
 		self._applyRate()
 		self._applyPitch()
 		self._applyVolume()
@@ -204,6 +228,40 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		# the preset brings its own pitch, so move the slider to match
 		frac = (hz - _MIN_PITCH) / float(_MAX_PITCH - _MIN_PITCH)
 		self._pitch = max(0, min(100, int(round(frac * 100))))
+		self._readParams()
+
+	def _readParams(self):
+		# read the slider values back from the engine
+		val = ctypes.c_float()
+		for key, (name, lo, hi) in _PARAMS.items():
+			self._dll.sharpvox_get_param(
+				self._handle, name.encode("ascii"), ctypes.byref(val))
+			v = int(round((val.value - lo) * 100.0 / (hi - lo)))
+			self._params[key] = max(0, min(100, v))
+
+	def _setParam(self, key, v):
+		self._params[key] = max(0, min(100, int(v)))
+		name, lo, hi = _PARAMS[key]
+		val = lo + self._params[key] * (hi - lo) / 100.0
+		self._dll.sharpvox_set_param(self._handle, name.encode("ascii"), val)
+
+	def _get_inflection(self):
+		return self._params["inflection"]
+
+	def _set_inflection(self, v):
+		self._setParam("inflection", v)
+
+	def _get_headSize(self):
+		return self._params["headSize"]
+
+	def _set_headSize(self, v):
+		self._setParam("headSize", v)
+
+	def _get_breathiness(self):
+		return self._params["breathiness"]
+
+	def _set_breathiness(self, v):
+		self._setParam("breathiness", v)
 
 	def _get_rate(self):
 		return self._rate
