@@ -1276,7 +1276,7 @@ namespace SharpVox {
 		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.64 : 0.52;		      // full vowels
 		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.76 : 0.61;		      // r-colored vowels, carry the R
 		if(phon >= _M_ && phon <= _NG_) return 1.59;				      // nasals
-		if(phon >= _W_ && phon <= _LX_) return 1.96;				      // liquids / glides
+		if(phon >= _W_ && phon <= _LX_) return 1.65;				      // liquids / glides
 		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 1.09;   // voiced fricatives
 		if(phon >= _F_ && phon <= _HH_) return 1.27;				      // voiceless fricatives
 		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.14; // stops

@@ -311,7 +311,7 @@ namespace SharpVox {
 					}
 				}
 			} else if((_curPhonFlags & kVowelF) == 0) {
-				rel += 20 / kFrameTime;
+				rel += 60 / kFrameTime;
 			}
 			if((_curPhonCtrl & kBoundryTypeField) != 0) {
 				// word-final stop into the next word is unaspirated
