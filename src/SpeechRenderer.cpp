@@ -705,8 +705,8 @@ namespace SharpVox {
 			// stop before a liquid moves F2 and F3 halfway to the liquid
 			if((cf & kStopF) != 0 && (nf & kLiqGlideF) != 0 && (_curBlockIndex == kF2 || _curBlockIndex == kF3)) {
 				int16_t lv = GetVoiceFormantValue(_curBlockIndex, next);
-				if(lv >= 0 && (cf & kVelar) != 0 && next == _R_ && _curBlockIndex == kF2) {
-					// velar before R is rounded, the burst sits near R's F2 instead of the front velar's
+				if(lv >= 0 && (cf & kVelar) != 0 && (next == _R_ || next == _W_) && _curBlockIndex == kF2) {
+					// velar before R or W is rounded, the burst sits near its F2 instead of the front velar's
 					tv = (int16_t)((tv + 3 * lv) >> 2);
 				} else if(lv >= 0 && next == _R_ && _curBlockIndex == kF3 && (cf & kVelar) != 0) {
 					// velars keep their own F3 into R, the falling F3 transition carries place
@@ -758,6 +758,10 @@ namespace SharpVox {
 						tv -= kSyllabicNasalVoicingCut;
 					}
 				}
+				if(cur == _DH_ && (pf & (kStopF | kAffricateF)) != 0) {
+					// DH out of a stop closure is weakly voiced, a strong murmur reads as a schwa
+					tv -= 8;
+				}
 				if((ctrl & kPlosive_Release) != 0) {
 					tv -= (int16_t)(((pf & kNasalF) != 0) ? 6 : 20);
 					// final stop release is unvoiced
@@ -772,7 +776,7 @@ namespace SharpVox {
 					tv = 40;
 				}
 			} else if(cur == _HH_) {
-				tv = (int16_t)(Tables::GetForwardRank(next) == kFrontR ? 52 : 62);
+				tv = (int16_t)(Tables::GetForwardRank(next) == kFrontR ? 48 : 62);
 				if((ctrl & kStressField) == 0) {
 					tv -= 1;
 				}
@@ -800,6 +804,10 @@ namespace SharpVox {
 				if(cur == _T_ && (next == _S_ || next == _Z_) && _curBlockIndex <= kAp6) {
 					// T released into S shares its groove, so the burst is all high frequency
 					tv = 0;
+				}
+				if(cur == _D_ && (nf & kConsonantF) != 0 && (nf & kLiqGlideF) == 0 && tv > 0) {
+					// a coda D is barely released, a strong burst reads as a second stop
+					tv = (int16_t)std::max(0, tv - 18);
 				}
 				if((cf & kVelar) != 0 && ((nf & kLiqGlideF) != 0 || ((nf & kVowelF) != 0 && Tables::GetForwardRank(next) == kBackR)) && _curBlockIndex >= kAp3) {
 					// velar burst before a liquid or back vowel is compact near 1-1.5 kHz (lip rounding)
@@ -1240,6 +1248,11 @@ namespace SharpVox {
 						headLevel = (last + 2 * cb.curP_START_Targ) / 3;
 						headTime  = 15 / kFrameTime;
 					}
+					if(_prevPhon == _SIL_ && _curPhon == _AX_ && _curBlockIndex == kF1) {
+						// a glottal onset opens with a high F1, a low one reads as DH
+						headLevel = cb.curP_START_Targ * 112 / 100;
+						headTime  = 25 / kFrameTime;
+					}
 					if(_prevPhon == _W_ && _curBlockIndex == kF2) {
 						// gradual glide release, an abrupt F2 rise is the cue for /l/
 						headTime = 80 / kFrameTime;
@@ -1269,6 +1282,11 @@ namespace SharpVox {
 							// front vowels hold F2 until the lips close, an early fall reads as a dark L
 							tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) * 60 / 100;
 							tailTime  = std::min(tailTime, (int32_t)(20 / kFrameTime));
+						}
+						if((_nextPhonFlags & kStopF) != 0 || _nextPhon == _M_) {
+							// formants hold until just before a stop or M closure, an early fall reads as a liquid
+							int32_t vcMs = (_curBlockIndex == kF1) ? 10 : (_curBlockIndex == kF2) ? 30 : 25;
+							tailTime     = std::min(tailTime, vcMs / kFrameTime);
 						}
 						if(_nextPhon == _DX_ && _curBlockIndex == kF1) {
 							// a tap barely disturbs the vowel, F1 holds until contact

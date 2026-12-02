@@ -1604,7 +1604,10 @@ namespace SharpVox {
 						num1 = k1pct * 20;
 					}
 					if((curFlags & kStopF) != 0) {
-						if(wordFinal) {
+						if(wordFinal && curPhon == _D_ && (prevFlags & kNasalF) != 0 && (Tables::GetFeatureFlags(nextPhon) & kConsonantF) != 0) {
+							// D between N and a consonant ("and the") is a brief tap, a long one is heard twice
+							num1 = k1pct * 25;
+						} else if(wordFinal) {
 							// word-final stop closures carry the juncture ("and|", "pink|")
 							num1 = k1pct * 85;
 						} else if(prevPhon == _S_) {
