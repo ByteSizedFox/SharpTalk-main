@@ -962,8 +962,10 @@ namespace SharpVox {
 		for(size_t i = 0; i < text.size(); i++) {
 			char c = text[i];
 			if(i > 0 && std::isupper((unsigned char)c)) {
+				// a capital starts a new piece only between lowercase letters, "DECtalk" is one word
+				bool prevLower = std::islower((unsigned char)text[i - 1]) != 0;
 				bool nextLower = (i + 1 < text.size()) && std::islower((unsigned char)text[i + 1]);
-				if(nextLower) {
+				if(prevLower && nextLower) {
 					result += kSubwordJoin;
 				}
 			}
@@ -1746,6 +1748,16 @@ namespace SharpVox {
 
 	std::vector<uint8_t> Phonemizer::WordToPhonStream(const std::string& upperWord) {
 		if(upperWord.find(kSubwordJoin) != std::string::npos) {
+			// a camel case word listed whole in the dictionary is not split
+			std::string whole;
+			for(char c : upperWord) {
+				if(c != kSubwordJoin && c != '\'') {
+					whole += c;
+				}
+			}
+			if(!_dict.Search(whole).empty()) {
+				return WordToPhonStream(whole);
+			}
 			std::vector<uint8_t> out;
 			size_t		     p		= 0;
 			bool		     firstPiece = true;
