@@ -162,7 +162,7 @@ namespace SharpVox {
 
 	// Frame assembly: InsertBurst, InterpolateControls, SaveFrame
 
-	// Inserts burst, aspiration, and voicing-murmur events at plosive boundaries.
+	// Inserts burst and aspiration events at plosive boundaries.
 	//
 	// During a plosive closure, amplitude control blocks (Ap2 through AB) are held at
 	// zero until the burst onset, modeling the silent closure interval visible in
@@ -198,11 +198,6 @@ namespace SharpVox {
 	// increases and formant bandwidths rise. Klatt & Klatt (1990) describe aspiration
 	// noise as generated at the glottis and replacing higher harmonic energy; wider
 	// bandwidths are the passive correlate of this source change.
-	//
-	// A voiced stop before a devoiced context receives pre-devoicing murmur: AV is
-	// reduced and all three bandwidths are raised to their maximum values, reflecting
-	// the spread-glottis preconfiguration that precedes the onset of closure voicing
-	// before a voiceless environment.
 	void SpeechRenderer::InsertBurst() {
 		if((_curPhonFlags & kPlosiveF) != 0) {
 			int32_t burstDur = Tables::BurstDurationTable[_curPhon] / kFrameTime;
@@ -347,19 +342,6 @@ namespace SharpVox {
 			// because F1 is most sensitive to subglottal coupling changes.
 			_cb[kBW1].onset_VAL = (int16_t)(_cb[kBW1].curP_START_Targ + 250);
 			_cb[kBW2].onset_VAL = (int16_t)(_cb[kBW2].curP_START_Targ + 70);
-		}
-
-		if((_curPhonFlags & kStopF) != 0 && (_curPhonFlags & kVoicedF) != 0 &&
-		   (_prevPhonFlags & kVoicedF) != 0 && (_nextPhonFlags & kVoicedF) == 0 && _curPhon != _TX_) {
-			// Voiced stop before a devoiced context: pre-devoicing murmur.
-			// The arytenoids begin abducting before the stop closure completes, producing
-			// weak breathy voicing with raised bandwidths throughout the closure.
-			_cb[kAV].onset_END_TIME	 = _curPhonDur - (10 / kFrameTime);
-			_cb[kBW1].onset_END_TIME = _cb[kBW2].onset_END_TIME = _cb[kBW3].onset_END_TIME = _curPhonDur;
-			_cb[kAV].onset_VAL							       = 56;
-			_cb[kBW1].onset_VAL							       = 1000;
-			_cb[kBW2].onset_VAL							       = 1000;
-			_cb[kBW3].onset_VAL							       = 1200;
 		}
 	}
 
@@ -1469,6 +1451,16 @@ namespace SharpVox {
 						}
 					}
 				}
+			}
+			bool vlFric = (_curPhonFlags & (kPlosFricF | kStopF | kVoicedF)) == kPlosFricF;
+			if(_curBlockIndex == kAV && vlFric && (_prevPhonFlags & kVoicedF) != 0) {
+				// folds abduct at frication onset, so voicing dies within the first frames
+				_transTime = 10 / kFrameTime;
+			}
+			bool prevVlFric = (_prevPhonFlags & (kPlosFricF | kStopF | kVoicedF)) == kPlosFricF;
+			if(_curBlockIndex >= kAF && prevVlFric && (_curPhonFlags & kSonorant1F) != 0) {
+				// frication ends before voicing takes over
+				_transTime = 10 / kFrameTime;
 			}
 		}
 

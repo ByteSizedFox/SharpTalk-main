@@ -203,7 +203,7 @@ namespace SharpVox {
 
 		// Frame assembly
 
-		// Inserts burst, aspiration, and voicing-murmur events at plosive boundaries.
+		// Inserts burst and aspiration events at plosive boundaries.
 		//
 		// During a plosive closure, amplitude control blocks (Ap2 through AB) are held at
 		// zero until the burst onset, modeling the silent closure interval visible in
@@ -239,11 +239,6 @@ namespace SharpVox {
 		// increases and formant bandwidths rise. Klatt & Klatt (1990) describe aspiration
 		// noise as generated at the glottis and replacing higher harmonic energy; wider
 		// bandwidths are the passive correlate of this source change.
-		//
-		// A voiced stop before a devoiced context receives pre-devoicing murmur: AV is
-		// reduced and all three bandwidths are raised to their maximum values, reflecting
-		// the spread-glottis preconfiguration that precedes the onset of closure voicing
-		// before a voiceless environment.
 		void InsertBurst();
 
 		// Steps the 15 control blocks forward by one frame, applying HEAD and TAIL ramps
