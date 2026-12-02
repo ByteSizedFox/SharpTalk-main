@@ -361,6 +361,21 @@ namespace SharpVox {
 				} else if(cmd == "sing" || cmd == "talk" || cmd == "stop") {
 					// Recognised for backward compatibility but no longer needed:
 					// note-less phoneme groups inside [...] always sing now.
+				} else if(cmd.compare(0, 4, "dial") == 0) { // dectalk style DTMF dialing
+					static const std::string keys	= "123A456B789C*0#D";
+					static const uint32_t	 rows[] = {697, 770, 852, 941}, cols[] = {1209, 1336, 1477, 1633};
+					FlushPlain();
+					for(int32_t p = cmdStart + 4; p < len && text[p] != ']'; p++) {
+						if(std::isspace(static_cast<unsigned char>(text[p]))) continue;
+						size_t	     key = keys.find(text[p]);
+						VoiceCommand tone(VoiceCommand::Kind::Tone, std::pair<uint32_t, uint32_t>(0, 100));
+						segments.push_back(Segment(tone)); // 100 ms gap
+						if(key != std::string::npos) {
+							tone.toneArgs.first = rows[key / 4];
+							tone.Value	    = cols[key % 4]; // second frequency
+						}
+						segments.push_back(Segment(tone));
+					}
 				} else if((cmd == "tone" || cmd == "t") && !argStr.empty()) { // dectalk style tone command
 					bool isNum = !argStr.empty();
 					for(char c : argStr) {

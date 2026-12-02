@@ -143,7 +143,7 @@ namespace SharpVox {
 			if(seg.IsCommand()) {
 				ApplyCommand(seg.cmd);
 				if(seg.cmd.Type == EmbeddedCmd::VoiceCommand::Kind::Tone) {
-					EmitTone(seg.cmd.toneArgs.first, seg.cmd.toneArgs.second, cb);
+					EmitTone(seg.cmd.toneArgs.first, seg.cmd.Value, seg.cmd.toneArgs.second, cb);
 				}
 				continue;
 			}
@@ -294,7 +294,7 @@ namespace SharpVox {
 			if(seg.IsCommand()) {
 				ApplyCommand(seg.cmd);
 				if(seg.cmd.Type == EmbeddedCmd::VoiceCommand::Kind::Tone) {
-					EmitTone(seg.cmd.toneArgs.first, seg.cmd.toneArgs.second,
+					EmitTone(seg.cmd.toneArgs.first, seg.cmd.Value, seg.cmd.toneArgs.second,
 						 [&](const int16_t* buf, int32_t len) {
 							 onChunk(buf, len, nullptr, 0, nullptr, 0, userdata);
 							 sampleOffset += len;
@@ -339,16 +339,13 @@ namespace SharpVox {
 	}
 
 	// make a tone
-	void TtsEngine::EmitTone(uint32_t freqHz, uint32_t durationMs,
+	void TtsEngine::EmitTone(uint32_t freqHz, uint32_t freq2Hz, uint32_t durationMs,
 				 const std::function<void(const int16_t*, int32_t)>& onBuffer) {
-		if(freqHz == 0 || durationMs == 0) {
+		if(durationMs == 0) {
 			return;
 		}
 
 		int64_t freq = std::min<int64_t>((int64_t)freqHz, (int64_t)SampleRate * 9 / 20);
-		if(freq < 1) {
-			return;
-		}
 		int64_t total = ((int64_t)durationMs * SampleRate) / 1000;
 		if(total < 1) {
 			return;
@@ -378,7 +375,7 @@ namespace SharpVox {
 						gain = std::min(gain, (double)tail / (double)fade);
 					}
 				}
-				buf[(size_t)k] = (int16_t)std::lround(kAmplitude * gain * std::sin(phase));
+				buf[(size_t)k] = (int16_t)std::lround(kAmplitude * gain * (std::sin(phase) + std::sin(kTwoPi * freq2Hz * idx / SampleRate)));
 				phase += phaseInc;
 				if(phase >= kTwoPi) {
 					phase -= kTwoPi;

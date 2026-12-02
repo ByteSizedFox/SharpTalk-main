@@ -150,7 +150,7 @@ namespace SharpVox {
 
 		void ApplyCommand(const EmbeddedCmd::VoiceCommand& cmd);
 
-		void EmitTone(uint32_t freqHz, uint32_t durationMs,
+		void EmitTone(uint32_t freqHz, uint32_t freq2Hz, uint32_t durationMs,
 			      const std::function<void(const int16_t*, int32_t)>& onBuffer);
 
 		// Resets renderer and synth to a fresh state for the current voice without
