@@ -1586,6 +1586,10 @@ namespace SharpVox {
 					int64_t num1 = k1pct * 55;
 					minDur -= minDur >> 2;
 					bool wordFinal = (nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_;
+					if((curFlags & kLiqGlideF) != 0) {
+						// onset liquid is mostly transition, a steady one is heard as an extra vowel
+						num1 = k1pct * 20;
+					}
 					if((curFlags & kStopF) != 0) {
 						if(wordFinal) {
 							// word-final stop closures carry the juncture ("and|", "pink|")

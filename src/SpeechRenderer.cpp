@@ -595,6 +595,10 @@ namespace SharpVox {
 				_transTime = 70 / kFrameTime;
 			}
 			_transLevel = ((slopeQ15 * v1Targ) >> 15) + intercept;
+			if((cf & kLabialF) == 0 && (cf & (kNasalF | kVelar)) != (kNasalF | kVelar)) {
+				// connected speech undershoots citation loci (Piper: ~45% of the deviation)
+				_transLevel = v1Targ + ((_transLevel - v1Targ) * 45) / 100;
+			}
 			// Nasals: velum opening is gradual; Lehiste & Peterson (1961) Table III
 			// shows 4-5 cs for nasals vs. 3-4 cs for labial stops at the same place.
 			if((cf & kNasalF) != 0) {

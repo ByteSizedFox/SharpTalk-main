@@ -33,3 +33,5 @@ build/
 local.properties
 *.apk
 *.aab
+# testing
+testing/
