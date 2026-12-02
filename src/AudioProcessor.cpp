@@ -1281,7 +1281,7 @@ namespace SharpVox {
 		if(phon >= _F_ && phon <= _HH_) return 1.27;				      // voiceless fricatives
 		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.14; // stops
 		if(phon == _CH_ || phon == _JH_) return 1.17; // affricates
-		if(phon == _DX_) return 1.3;		      // flap, table min = max = 20 ms
+		if(phon == _DX_) return 1.0;		      // flap, table min = max = 20 ms
 		return 1.0;
 	}
 
@@ -1457,6 +1457,11 @@ namespace SharpVox {
 				// a final stop before a consonant gets no lengthening, a long closure hides its place
 				bool unreleased = (curFlags & kStopF) != 0 && nextPhon != _SIL_;
 				percent = (int32_t)((int64_t)percent * (unreleased ? 100 : 135) * pct >> 16);
+			}
+
+			// intervocalic N is brief, the closure spans only the syllable juncture
+			if(curPhon == _N_ && (Tables::GetFeatureFlags(prevPhon) & kVowelF) != 0 && (Tables::GetFeatureFlags(nextPhon) & kVowelF) != 0) {
+				percent = (int32_t)((int64_t)percent * 72 * pct >> 16);
 			}
 
 			// Unstressed shortening

@@ -732,7 +732,7 @@ namespace SharpVox {
 					vf = _envelopeListTable[vf & 0x7FFF];
 				}
 				if(vf > tv && vf != kNoValue) {
-					tv = (int16_t)(tv + (vf - tv) * 2 / 3);
+					tv = (int16_t)(tv + (vf - tv) / 3);
 				}
 			}
 			// N/EN before non-front vowels: BW2 is wider due to nasal coupling
@@ -769,7 +769,7 @@ namespace SharpVox {
 					tv = 0;
 				}
 				if(cur == _HH_ && (pf & kVoicedF) != 0 && (ctrl & kPrimOrEmphStress) == 0 && (ctrl & kJapaneseMora) == 0) {
-					tv = 54;
+					tv = 40;
 				}
 			} else if(cur == _HH_) {
 				tv = (int16_t)(Tables::GetForwardRank(next) == kFrontR ? 52 : 62);
@@ -778,7 +778,7 @@ namespace SharpVox {
 				}
 				// quieter HH noise after a voiced phone
 				if((pf & kVoicedF) != 0 && (ctrl & kJapaneseMora) == 0) {
-					tv -= 8;
+					tv -= 2;
 				}
 			} else {
 				tv = 0;
@@ -797,6 +797,10 @@ namespace SharpVox {
 				}
 				int32_t idx2 = tv + (_curBlockIndex - kAp2) + rank * 6;
 				tv	     = _voiceNoiseAmplitudeTable[idx2];
+				if(cur == _T_ && (next == _S_ || next == _Z_) && _curBlockIndex <= kAp6) {
+					// T released into S shares its groove, so the burst is all high frequency
+					tv = 0;
+				}
 				if((cf & kVelar) != 0 && ((nf & kLiqGlideF) != 0 || ((nf & kVowelF) != 0 && Tables::GetForwardRank(next) == kBackR)) && _curBlockIndex >= kAp3) {
 					// velar burst before a liquid or back vowel is compact near 1-1.5 kHz (lip rounding)
 					tv = 0;
@@ -1227,6 +1231,15 @@ namespace SharpVox {
 						// F2 moves during the murmur, the vowel starts partway to its target
 						headLevel = (last + cb.curP_START_Targ) / 2;
 					}
+					if(_prevPhon == _N_ && _curBlockIndex == kF2 && cb.curP_START_Targ > 1900) {
+						// IY after N opens at its full F2, a rising start reads as an L or NG release
+						headLevel = cb.curP_START_Targ;
+					}
+					if(_prevPhon == _DX_ && _curBlockIndex == kF1) {
+						// F1 jumps back as the tap releases
+						headLevel = (last + 2 * cb.curP_START_Targ) / 3;
+						headTime  = 15 / kFrameTime;
+					}
 					if(_prevPhon == _W_ && _curBlockIndex == kF2) {
 						// gradual glide release, an abrupt F2 rise is the cue for /l/
 						headTime = 80 / kFrameTime;
@@ -1252,6 +1265,15 @@ namespace SharpVox {
 							tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) * kVCLabialPct / 100;
 						}
 						tailTime  = std::min(std::max(tailTime, (int32_t)(kVCTransMs / kFrameTime)), room);
+						if((_nextPhonFlags & (kLabialF | kNasalF)) == kLabialF && _curBlockIndex == kF2 && cb.curP_END_Targ > 1500) {
+							// front vowels hold F2 until the lips close, an early fall reads as a dark L
+							tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) * 60 / 100;
+							tailTime  = std::min(tailTime, (int32_t)(20 / kFrameTime));
+						}
+						if(_nextPhon == _DX_ && _curBlockIndex == kF1) {
+							// a tap barely disturbs the vowel, F1 holds until contact
+							tailLevel = cb.curP_END_Targ;
+						}
 						if(_curBlockIndex == kF3 && cb.curP_END_Targ < 1800) {
 							// r-coloring holds into the coda, the tongue leaves the retroflex shape late
 							tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) / 2;
@@ -1268,6 +1290,14 @@ namespace SharpVox {
 					if(_curPhon == _R_ && (_prevPhonFlags & kStopF) != 0 && _curBlockIndex == kF3 && headTime > 20 / kFrameTime) {
 						// the tongue curls during the closure, a slow F3 fall after release reads as a schwa
 						headTime = 20 / kFrameTime;
+					}
+					if((_curPhonFlags & (kLiqGlideF | kNasalF)) != 0 && _curPhon != _W_ && (_prevPhonFlags & kPlosFricF) != 0 && ((_prevPhonFlags & kStopF) == 0 || (_curPhonCtrl & kWord_Start) != 0) && headTime > 15 / kFrameTime) {
+						// the tongue is in place when voicing starts, a glide out of the fricative reads as a schwa
+						headTime = 15 / kFrameTime;
+					}
+					if(_curPhon == _DX_ && _curBlockIndex == kF1 && headTime > 10 / kFrameTime) {
+						// F1 drops with the contact
+						headTime = 10 / kFrameTime;
 					}
 					if((_curPhonFlags & kNasalF) != 0 && (_prevPhonFlags & kVowelF) != 0 && headTime > 20 / kFrameTime) {
 						// oral closure is abrupt, a slow F2 glide through the murmur reads as NG
