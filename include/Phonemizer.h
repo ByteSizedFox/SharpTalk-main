@@ -49,6 +49,12 @@ namespace SharpVox {
 
 		    private:
 			static std::string SplitCamelCase(const std::string& text);
+			static std::string ReplaceThousands(const std::string& text);
+			static std::string ReplacePhones(const std::string& text);
+			static std::string ReplaceTimes(const std::string& text);
+			static std::string ReplaceDates(const std::string& text);
+			static std::string ReplaceInnerDots(const std::string& text);
+			static std::string CardinalText(const std::string& digits);
 			static std::string ReplaceCurrency(const std::string& text);
 			static std::string ReplacePercent(const std::string& text);
 			static std::string ReplaceOrdinals(const std::string& text);

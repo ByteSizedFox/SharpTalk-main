@@ -974,6 +974,302 @@ namespace SharpVox {
 		return result;
 	}
 
+	static bool IsDigitAt(const std::string& s, size_t i) {
+		return i < s.size() && std::isdigit((unsigned char)s[i]);
+	}
+
+	static bool IsAlnumAt(const std::string& s, size_t i) {
+		return i < s.size() && (std::isalnum((unsigned char)s[i]) || s[i] == '_');
+	}
+
+	static size_t DigitRunEnd(const std::string& s, size_t i) {
+		while(IsDigitAt(s, i)) {
+			i++;
+		}
+		return i;
+	}
+
+	// True at the first digit of a number that is not the tail of a word, decimal or longer group
+	static bool NumberStartsAt(const std::string& s, size_t i) {
+		if(!IsDigitAt(s, i)) {
+			return false;
+		}
+		return i == 0 || !(IsAlnumAt(s, i - 1) || ((s[i - 1] == '.' || s[i - 1] == ',' || s[i - 1] == ':') && i > 1 && IsDigitAt(s, i - 2)));
+	}
+
+	// Amounts read as cardinals, a bare 4 digit run would be taken for a year
+	std::string Phonemizer::Normalizer::CardinalText(const std::string& digits) {
+		size_t first = digits.find_first_not_of('0');
+		if(first == std::string::npos) {
+			return "0";
+		}
+		std::string n = digits.substr(first);
+		if(n.size() != 4) {
+			return n;
+		}
+		std::string rest = n.substr(1);
+		size_t	    nz	 = rest.find_first_not_of('0');
+		return n.substr(0, 1) + " thousand" + (nz == std::string::npos ? "" : " " + rest.substr(nz));
+	}
+
+	// 1,400 to 1 thousand 400. Money keeps plain digits for ReplaceCurrency.
+	std::string Phonemizer::Normalizer::ReplaceThousands(const std::string& text) {
+		std::string result;
+		result.reserve(text.size() + 16);
+		size_t i = 0;
+		while(i < text.size()) {
+			if(!NumberStartsAt(text, i)) {
+				result += text[i++];
+				continue;
+			}
+			size_t	    end	   = DigitRunEnd(text, i);
+			std::string digits = text.substr(i, end - i);
+			bool	    lead   = digits.size() <= 3 && digits[0] != '0';
+			bool	    joined = false;
+			while(lead && end < text.size() && text[end] == ',' && DigitRunEnd(text, end + 1) == end + 4) {
+				digits += text.substr(end + 1, 3);
+				end += 4;
+				joined = true;
+			}
+			size_t prev = i;
+			while(prev > 0 && std::isspace((unsigned char)text[prev - 1])) {
+				prev--;
+			}
+			bool money = prev > 0 && text[prev - 1] == '$';
+			result += (joined && !money) ? CardinalText(digits) : digits;
+			i = end;
+		}
+		return result;
+	}
+
+	// 800-297-4863 is read digit by digit with a pause between groups
+	std::string Phonemizer::Normalizer::ReplacePhones(const std::string& text) {
+		auto say = [](const std::string& group) {
+			if(group.size() == 3 && group[0] != '0' && group[1] == '0' && group[2] == '0') {
+				return std::string(DigitWordsTable[group[0] - '0']) + " hundred";
+			}
+			std::string out;
+			for(char c : group) {
+				if(!out.empty()) {
+					out += ' ';
+				}
+				out += (c == '0') ? "zero" : DigitWordsTable[c - '0'];
+			}
+			return out;
+		};
+		std::string result;
+		result.reserve(text.size() + 32);
+		size_t i = 0;
+		while(i < text.size()) {
+			bool paren = text[i] == '(';
+			bool clear = i == 0 || !(IsAlnumAt(text, i - 1) || text[i - 1] == '-' || text[i - 1] == '$');
+			if(!clear || !(paren || NumberStartsAt(text, i))) {
+				result += text[i++];
+				continue;
+			}
+
+			std::vector<std::string> groups;
+			size_t			 pos	 = i;
+			bool			 country = !paren && text[pos] == '1' && pos + 1 < text.size() && (text[pos + 1] == '-' || text[pos + 1] == ' ') &&
+				       (IsDigitAt(text, pos + 2) || (pos + 2 < text.size() && text[pos + 2] == '('));
+			if(country) {
+				pos += 2;
+				paren = text[pos] == '(';
+			}
+			pos += paren ? 1 : 0;
+
+			// area code with parentheses, dash or dot, then exchange and line
+			bool ok = DigitRunEnd(text, pos) == pos + 3;
+			char sep = 0;
+			if(ok) {
+				size_t after = pos + 3;
+				std::string area = text.substr(pos, 3);
+				if(paren) {
+					ok = after < text.size() && text[after] == ')';
+					after++;
+					while(ok && after < text.size() && (text[after] == ' ' || text[after] == '-')) {
+						after++;
+					}
+					sep = '-';
+				} else {
+					sep = after < text.size() ? text[after] : 0;
+					ok  = sep == '-' || sep == '.';
+					after++;
+				}
+				if(ok && DigitRunEnd(text, after) == after + 3 && after + 3 < text.size() && (text[after + 3] == '-' || text[after + 3] == sep) &&
+				   DigitRunEnd(text, after + 4) == after + 8) {
+					groups = {area, text.substr(after, 3), text.substr(after + 4, 4)};
+					pos    = after + 8;
+				} else if(ok && !paren && !country && sep == '-' && DigitRunEnd(text, after) == after + 4) {
+					groups = {area, text.substr(after, 4)};
+					pos    = after + 4;
+				}
+			}
+			bool tail = IsAlnumAt(text, pos) || (pos < text.size() && text[pos] == '-') || (pos < text.size() && text[pos] == '.' && IsDigitAt(text, pos + 1));
+			if(groups.empty() || tail) {
+				result += text[i++];
+				continue;
+			}
+			if(country) {
+				result += "one, ";
+			}
+			for(size_t g = 0; g < groups.size(); g++) {
+				result += (g > 0 ? ", " : "") + say(groups[g]);
+			}
+			i = pos;
+		}
+		return result;
+	}
+
+	// 12:31 pm to twelve thirty one PM, the colon is not a clause break
+	std::string Phonemizer::Normalizer::ReplaceTimes(const std::string& text) {
+		std::string result;
+		result.reserve(text.size() + 32);
+		size_t i = 0;
+		while(i < text.size()) {
+			size_t hEnd = NumberStartsAt(text, i) ? DigitRunEnd(text, i) : i;
+			size_t mEnd = (hEnd > i && hEnd - i <= 2 && hEnd < text.size() && text[hEnd] == ':') ? DigitRunEnd(text, hEnd + 1) : 0;
+			bool   ok   = mEnd != 0 && mEnd == hEnd + 3;
+			bool more   = mEnd < text.size() && text[mEnd] == ':' && IsDigitAt(text, mEnd + 1);
+			int  hour   = ok ? std::stoi(text.substr(i, hEnd - i)) : 99;
+			int  minute = ok ? std::stoi(text.substr(hEnd + 1, 2)) : 99;
+			if(!ok || more || hour > 23 || minute > 59) {
+				result += text[i++];
+				continue;
+			}
+
+			// optional am, pm, a.m. or p.m.
+			size_t m = mEnd;
+			while(m < text.size() && (text[m] == ' ' || text[m] == '\n')) {
+				m++;
+			}
+			char	    ap	   = m < text.size() ? (char)std::tolower((unsigned char)text[m]) : 0;
+			bool	    isAp   = ap == 'a' || ap == 'p';
+			size_t	    dotted = isAp && m + 1 < text.size() && text[m + 1] == '.' ? 1 : 0;
+			bool	    hasM   = isAp && m + 1 + dotted < text.size() && std::tolower((unsigned char)text[m + 1 + dotted]) == 'm';
+			size_t	    apEnd  = m + 2 + dotted;
+			std::string suffix;
+			if(hasM && !IsAlnumAt(text, apEnd)) {
+				suffix = ap == 'a' ? " AM" : " PM";
+				// the dot of p.m. also ends the sentence when nothing follows on the line
+				size_t next = apEnd + 1;
+				bool   last = next >= text.size() || text[next] == '\n';
+				mEnd	    = dotted && apEnd < text.size() && text[apEnd] == '.' && !last ? apEnd + 1 : apEnd;
+			} else if(IsAlnumAt(text, mEnd)) {
+				result += text[i++];
+				continue;
+			}
+
+			result += SmallCardinal(hour);
+			if(minute > 9) {
+				result += " " + SmallCardinal(minute);
+			} else if(minute > 0) {
+				result += " oh " + SmallCardinal(minute);
+			} else if(suffix.empty()) {
+				result += (hour >= 1 && hour <= 12) ? " o'clock" : " hundred";
+			}
+			result += suffix;
+			i = mEnd;
+		}
+		return result;
+	}
+
+	// Jan. 1 to January first
+	std::string Phonemizer::Normalizer::ReplaceDates(const std::string& text) {
+		static const char* const months[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+		std::string result;
+		result.reserve(text.size() + 16);
+		size_t i = 0;
+		while(i < text.size()) {
+			bool   start = std::isupper((unsigned char)text[i]) && (i == 0 || !IsAlnumAt(text, i - 1));
+			size_t end   = i;
+			while(start && end < text.size() && std::isalpha((unsigned char)text[end])) {
+				end++;
+			}
+			const char* month = nullptr;
+			for(const char* name : months) {
+				size_t len  = end - i;
+				size_t full = strlen(name);
+				bool   abbr = len == 3 || (len == 4 && strncmp(name, "Sept", 4) == 0);
+				if(len > 2 && len <= full && (len == full || abbr) && strncmp(text.c_str() + i, name, len) == 0) {
+					month = name;
+				}
+			}
+			size_t day = end;
+			if(month != nullptr) {
+				day += (day < text.size() && text[day] == '.') ? 1 : 0;
+				size_t sp = day;
+				while(day < text.size() && std::isspace((unsigned char)text[day])) {
+					day++;
+				}
+				day = day > sp ? day : text.size();
+			}
+			size_t dEnd = month != nullptr ? DigitRunEnd(text, day) : day;
+			int    n    = (dEnd > day && dEnd - day <= 2) ? std::stoi(text.substr(day, dEnd - day)) : 0;
+			bool   more = IsAlnumAt(text, dEnd) || (dEnd < text.size() && (text[dEnd] == ':' || text[dEnd] == '%' || text[dEnd] == '.') && IsDigitAt(text, dEnd + 1));
+			more	    = more || (dEnd < text.size() && text[dEnd] == '%') || text.compare(dEnd < text.size() ? dEnd : text.size(), 9, " thousand") == 0;
+			if(month == nullptr || n < 1 || n > 31 || more) {
+				size_t stop = end > i ? end : i + 1;
+				result += text.substr(i, stop - i);
+				i = stop;
+				continue;
+			}
+			result += std::string(month) + " " + OrdinalToWord(n);
+			i = dEnd;
+		}
+		return result;
+	}
+
+	// COMMAND.TXT to command dot TXT, an inner dot is not a sentence end
+	std::string Phonemizer::Normalizer::ReplaceInnerDots(const std::string& text) {
+		std::string result;
+		result.reserve(text.size() + 16);
+		size_t i = 0;
+		while(i < text.size()) {
+			if(!std::isalpha((unsigned char)text[i]) || (i > 0 && IsAlnumAt(text, i - 1))) {
+				result += text[i++];
+				continue;
+			}
+			size_t end = i;
+			while(IsAlnumAt(text, end)) {
+				end++;
+			}
+			std::string part = text.substr(i, end - i);
+			i		 = end;
+			while(end + 1 < text.size() && text[end] == '.' && std::isalpha((unsigned char)text[end + 1])) {
+				size_t extEnd = end + 1;
+				while(IsAlnumAt(text, extEnd)) {
+					extEnd++;
+				}
+				std::string ext	     = text.substr(end + 1, extEnd - end - 1);
+				bool	    sentence = ext.size() > 1 && std::isupper((unsigned char)ext[0]) && std::islower((unsigned char)ext[1]);
+				if(part.size() < 2 || ext.size() < 2 || ext.size() > 5 || sentence) {
+					break;
+				}
+				// a shouted file name is a word, not an acronym
+				if(part.size() > 3 && IsAllCaps(part)) {
+					for(char& c : part) {
+						c = (char)std::tolower((unsigned char)c);
+					}
+				}
+				// parts without a vowel are spelled
+				for(std::string* piece : {&part, &ext}) {
+					if(piece->find_first_of("aeiouyAEIOUY") == std::string::npos) {
+						for(char& c : *piece) {
+							c = (char)std::toupper((unsigned char)c);
+						}
+					}
+				}
+				result += part + " dot ";
+				part = ext;
+				end  = extEnd;
+				i    = end;
+			}
+			result += part;
+		}
+		return result;
+	}
+
 	std::string Phonemizer::Normalizer::ReplaceCurrency(const std::string& text) {
 		std::string result;
 		result.reserve(text.size() + 16);
@@ -996,8 +1292,10 @@ namespace SharpVox {
 			while(i < text.size() && std::isdigit((unsigned char)text[i])) {
 				i++;
 			}
-			int64_t dollars = std::stoll(text.substr(dolStart, i - dolStart));
-			result += std::to_string(dollars);
+			std::string dolStr  = text.substr(dolStart, i - dolStart);
+			int64_t	    dollars = dolStr.size() < 19 ? std::stoll(dolStr) : 2;
+			size_t dolPos = result.size();
+			result += CardinalText(dolStr);
 			result += (dollars == 1) ? " dollar" : " dollars";
 			if(i + 1 < text.size() && text[i] == '.' && std::isdigit((unsigned char)text[i + 1])) {
 				i++;
@@ -1014,7 +1312,11 @@ namespace SharpVox {
 				centsStr      = centsStr.substr(0, 2);
 				int64_t cents = std::stoll(centsStr);
 				if(cents > 0) {
-					result += " and ";
+					if(dollars == 0) {
+						result.erase(dolPos);
+					} else {
+						result += " and ";
+					}
 					result += std::to_string(cents);
 					result += (cents == 1) ? " cent" : " cents";
 				}
@@ -1082,7 +1384,7 @@ namespace SharpVox {
 					isOrdinal = true;
 				}
 			}
-			if(isOrdinal) {
+			if(isOrdinal && numEnd - numStart < 19) {
 				int64_t n = std::stoll(text.substr(numStart, numEnd - numStart));
 				result += OrdinalToWord(n);
 				i = afterSuffix;
@@ -1450,6 +1752,11 @@ namespace SharpVox {
 		std::string t = text;
 
 		t = SplitCamelCase(t);
+		t = ReplaceInnerDots(t);
+		t = ReplacePhones(t);
+		t = ReplaceThousands(t);
+		t = ReplaceTimes(t);
+		t = ReplaceDates(t);
 		t = ReplaceParentheses(t);
 		t = ReplaceCurrency(t);
 		t = ReplacePercent(t);
@@ -1578,8 +1885,12 @@ namespace SharpVox {
 
 		for(const auto& t : toks) {
 			if(t.kind == TokKind::Digits) {
-				int64_t n = std::stoll(normalized.substr(t.pos, t.len));
-				AppendWordTokens(tokens, NumberToPhonStream(n), true);
+				// too long for a cardinal, read digit by digit
+				size_t step = t.len < 16 ? t.len : 1;
+				for(uint32_t k = 0; k < t.len; k += (uint32_t)step) {
+					int64_t n = std::stoll(normalized.substr(t.pos + k, step));
+					AppendWordTokens(tokens, NumberToPhonStream(n), true);
+				}
 			} else if(t.kind == TokKind::Word) {
 				std::string word  = normalized.substr(t.pos, t.len);
 				std::string upper = word;
@@ -1665,8 +1976,12 @@ namespace SharpVox {
 
 			for(const auto& t : toks) {
 				if(t.kind == TokKind::Digits) {
-					int64_t n = std::stoll(normalized.substr(t.pos, t.len));
-					AppendWordTokens(tokens, NumberToPhonStream(n), true);
+					// too long for a cardinal, read digit by digit
+					size_t step = t.len < 16 ? t.len : 1;
+					for(uint32_t k = 0; k < t.len; k += (uint32_t)step) {
+						int64_t n = std::stoll(normalized.substr(t.pos + k, step));
+						AppendWordTokens(tokens, NumberToPhonStream(n), true);
+					}
 				} else if(t.kind == TokKind::Word) {
 					std::string word      = normalized.substr(t.pos, t.len);
 					std::string wordLower = word;
