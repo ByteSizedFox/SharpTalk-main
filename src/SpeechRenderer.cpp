@@ -773,9 +773,11 @@ namespace SharpVox {
 				tv = 0;
 			} else {
 				int32_t rank = (next == _SIL_) ? Tables::GetBackwardRank(prev) : Tables::GetForwardRank(next);
-				// only four columns exist so a following consonant would read the next phonemes row
-				if(rank == kRoundR || rank == kConsonantR) {
+				// only four rows exist: round vowels share the back row, row 3 holds the variant before a consonant
+				if(rank == kRoundR) {
 					rank = kBackR;
+				} else if(rank == kConsonantR) {
+					rank = kRoundR;
 				}
 				int32_t idx2 = tv + (_curBlockIndex - kAp2) + rank * 6;
 				tv	     = _voiceNoiseAmplitudeTable[idx2];
