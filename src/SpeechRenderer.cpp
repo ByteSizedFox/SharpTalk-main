@@ -283,8 +283,8 @@ namespace SharpVox {
 				rel = 48 / kFrameTime;
 			}
 			_cb[kAV].onset_VAL = 0;
-			// drive the voiceless release from PAP
-			_cb[kAF].onset_VAL = (int16_t)kReleaseFrication;
+			// audible aspiration noise through the VOT window, a near silent gap loses the place cue
+			_cb[kAF].onset_VAL = (int16_t)kAspirationLevel;
 			if((_curPhonFlags & kVowelF) == 0) {
 				// Non-vowel sonorant context: Lisker & Abramson measured VOT before vowels;
 				// Klatt (1975) found longer VOT before sonorant consonants, but the absolute
@@ -1170,7 +1170,7 @@ namespace SharpVox {
 					headLevel = last;
 					headTime  = kFormantHeadMs / kFrameTime;
 					if((_prevPhonFlags & (kStopF | kLabialF | kVoicedF)) == (kStopF | kLabialF | kVoicedF)) {
-						// labial release, lips open fast, keep transition short so it doesnt read as /l/
+						// labial release: lips open fast, keep the transition short so it does not read as /l/
 						headTime = headTime / 2;
 					}
 					if(_prevPhon == _R_ && _curBlockIndex == kF3) {
