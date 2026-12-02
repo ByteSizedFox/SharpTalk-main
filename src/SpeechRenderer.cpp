@@ -1169,6 +1169,10 @@ namespace SharpVox {
 				if((_curPhonFlags & kVowelF) != 0) {
 					headLevel = last;
 					headTime  = kFormantHeadMs / kFrameTime;
+					if((_prevPhonFlags & (kStopF | kLabialF | kVoicedF)) == (kStopF | kLabialF | kVoicedF)) {
+						// labial release, lips open fast, keep transition short so it doesnt read as /l/
+						headTime = headTime / 2;
+					}
 					if(_prevPhon == _R_ && _curBlockIndex == kF3) {
 						// slower F3 rise out of R
 						headTime = 100 / kFrameTime;
