@@ -23,14 +23,25 @@ namespace SharpVox {
 		}
 
 	    private:
-		const uint8_t* _data;
-		int32_t	       _dataLen;
-		int32_t	       _indexOff; // byte offset of the per-word offset table in _data (XIP)
-		uint32_t       _hash[27]; // letter_starts[27]: word index of first entry for A-Z + sentinel
+		struct Cursor;
 
-		static constexpr int HASH_ENTRIES = 27;
+		const uint8_t* _data; // blob stays in place (XIP)
+		uint32_t       _size;
+		uint32_t       _suffixOff;
+		uint32_t       _codeOff;
+		uint32_t       _pointerOff;
+		uint32_t       _payloadOff;
+		uint32_t       _blockSize;
+		uint32_t       _blockCount;
+		uint32_t       _maxCodeLen;
+		int32_t	       _wordCount;
 
-		int32_t _wordCount;
+		bool ReadSymbol(Cursor& c, uint32_t ctx, uint8_t& sym) const;
+		bool FindSuffix(Cursor& c, uint32_t code) const;
+		void OpenBlock(Cursor& c, uint32_t block) const;
+		bool DecodeKey(Cursor& c) const;
+		bool DecodePron(Cursor& c) const;
+		static std::vector<uint8_t> ExpandPron(const Cursor& c);
 	};
 
 } // namespace SharpVox
