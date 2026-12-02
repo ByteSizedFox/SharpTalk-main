@@ -227,7 +227,9 @@ namespace SharpVox {
 					int32_t onset = sampleOffset + frameOff * _synth.SampFrameLen;
 					bool	ws    = wordStarts && phon != _SIL_ &&
 							(plan.PhonCtrlBuf[i] & kWord_Start) != 0;
-					events.emplace_back(phon, (float)onset / SampleRate, ws);
+					int64_t ctl    = plan.PhonCtrlBuf[i];
+					uint8_t stress = (ctl & kPrimOrEmphStress) != 0 ? 1 : (ctl & kSecondaryStress) != 0 ? 2 : 0;
+					events.emplace_back(phon, (float)onset / SampleRate, ws, stress);
 					onsets.push_back(onset);
 				}
 				frameOff += plan.DurBuf[i];

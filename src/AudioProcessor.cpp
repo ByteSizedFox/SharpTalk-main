@@ -1281,7 +1281,7 @@ namespace SharpVox {
 		if(phon >= _F_ && phon <= _HH_) return 1.27;				      // voiceless fricatives
 		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.14; // stops
 		if(phon == _CH_ || phon == _JH_) return 1.17; // affricates
-		if(phon == _DX_) return 2.0;		      // flap, table min = max = 20 ms
+		if(phon == _DX_) return 1.3;		      // flap, table min = max = 20 ms
 		return 1.0;
 	}
 
@@ -1451,8 +1451,12 @@ namespace SharpVox {
 			}
 
 			// Word-final consonant lengthening, codas run ~1.35x onsets in the Piper reference
-			if(!curIsVowel && (curFlags & kConsonantF) != 0 && ((nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_)) {
-				percent = (int32_t)((int64_t)percent * 135 * pct >> 16);
+			// a coda before a vowel-initial word resyllabifies as its onset and stays short ("in a")
+			if(!curIsVowel && (curFlags & kConsonantF) != 0 && ((nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_) &&
+			   (Tables::GetFeatureFlags(nextPhon) & kVowelF) == 0) {
+				// a final stop before a consonant gets no lengthening, a long closure hides its place
+				bool unreleased = (curFlags & kStopF) != 0 && nextPhon != _SIL_;
+				percent = (int32_t)((int64_t)percent * (unreleased ? 100 : 135) * pct >> 16);
 			}
 
 			// Unstressed shortening
@@ -1564,6 +1568,10 @@ namespace SharpVox {
 						// stop-stop closures stay long
 						num1 = k1pct * 85;
 					}
+					if((curPhon == _F_ || (curFlags & kStopF) != 0) && (nextFlags & kLiqGlideF) != 0) {
+						// F and stops keep their length before a liquid, a short one loses place and voicing
+						num1 = k1pct * 100;
+					}
 					if(curPhon == _S_ || curPhon == _TH_) {
 						if((nextFlags & kStopF) != 0) {
 							num1 = k1pct * 50;
@@ -1652,6 +1660,14 @@ namespace SharpVox {
 					// schwa and IH are already near their floors and are left alone so "the", "a", "is" keep a nucleus
 					if(!contentWord && (curCtrl & kPronounWord) == 0 && curPhon != _AX_ && curPhon != _IX_ && curPhon != _IH_) {
 						sc *= curIsVowel ? 0.8 : 0.9;
+						if(curPhon == _AA_ || curPhon == _AO_) {
+							// a short open vowel reads as AH ("on")
+							sc = 1.0;
+						}
+					}
+					if(curPhon == _DH_ && (prevFlags & kNasalF) != 0) {
+						// DH after a nasal assimilates to a brief dental release, a long one reads as D
+						sc *= 0.6;
 					}
 					durHold = (int32_t)(durHold * sc + 0.5);
 				}

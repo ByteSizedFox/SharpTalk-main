@@ -21,8 +21,9 @@ namespace SharpVox {
 		int16_t Phoneme;
 		float	TimeSeconds;
 		bool	IsWordStart;
-		PhonemeEvent(int16_t phoneme, float timeSeconds, bool isWordStart = false)
-		    : Phoneme(phoneme), TimeSeconds(timeSeconds), IsWordStart(isWordStart) {}
+		uint8_t Stress; // 0 none, 1 primary or emphatic, 2 secondary
+		PhonemeEvent(int16_t phoneme, float timeSeconds, bool isWordStart = false, uint8_t stress = 0)
+		    : Phoneme(phoneme), TimeSeconds(timeSeconds), IsWordStart(isWordStart), Stress(stress) {}
 	};
 
 	// stores formant event data

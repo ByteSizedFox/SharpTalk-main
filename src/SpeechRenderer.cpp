@@ -622,6 +622,10 @@ namespace SharpVox {
 		}
 
 		_transLevel = lFreq + (lPcnt * (v1Targ - lFreq)) / 100;
+		if(bType != C_V_type && (cf & kNasalF) != 0 && _curBlockIndex == kF1) {
+			// the velum lowers during the vowel, nasal coupling keeps F1 up until the closure
+			_transLevel = (_transLevel + 3 * v1Targ) >> 2;
+		}
 	}
 
 	// Phoneme targets: FillPhonTargets, GetTargetRaw, GetFirstTarget, GetLastTarget,
@@ -701,8 +705,34 @@ namespace SharpVox {
 			// stop before a liquid moves F2 and F3 halfway to the liquid
 			if((cf & kStopF) != 0 && (nf & kLiqGlideF) != 0 && (_curBlockIndex == kF2 || _curBlockIndex == kF3)) {
 				int16_t lv = GetVoiceFormantValue(_curBlockIndex, next);
-				if(lv >= 0) {
+				if(lv >= 0 && (cf & kVelar) != 0 && next == _R_ && _curBlockIndex == kF2) {
+					// velar before R is rounded, the burst sits near R's F2 instead of the front velar's
+					tv = (int16_t)((tv + 3 * lv) >> 2);
+				} else if(lv >= 0 && next == _R_ && _curBlockIndex == kF3 && (cf & kVelar) != 0) {
+					// velars keep their own F3 into R, the falling F3 transition carries place
+				} else if(lv >= 0) {
 					tv = (int16_t)((tv + lv) >> 1);
+				}
+			}
+			// velar stop before a back vowel is articulated further back, its F2 tracks the vowel
+			if((cf & (kStopF | kVelar)) == (kStopF | kVelar) && _curBlockIndex == kF2 && (nf & kVowelF) != 0 &&
+			   Tables::GetForwardRank(next) == kBackR) {
+				int32_t vf = GetVoiceFormantValue(kF2, next);
+				if(vf < kNoValue) {
+					vf = _envelopeListTable[vf & 0x7FFF];
+				}
+				if(vf > 0 && vf != kNoValue && tv > vf + 400) {
+					tv = (int16_t)(vf + 400);
+				}
+			}
+			// N before a front vowel: the tongue body is already fronted, a rising F2 from the murmur reads as M
+			if(cur == _N_ && _curBlockIndex == kF2 && (nf & kVowelF) != 0 && Tables::GetForwardRank(next) == kFrontR) {
+				int32_t vf = GetVoiceFormantValue(kF2, next);
+				if(vf < kNoValue) {
+					vf = _envelopeListTable[vf & 0x7FFF];
+				}
+				if(vf > tv && vf != kNoValue) {
+					tv = (int16_t)(tv + (vf - tv) * 2 / 3);
 				}
 			}
 			// N/EN before non-front vowels: BW2 is wider due to nasal coupling
@@ -742,7 +772,7 @@ namespace SharpVox {
 					tv = 54;
 				}
 			} else if(cur == _HH_) {
-				tv = (int16_t)(Tables::GetForwardRank(next) == kFrontR ? 58 : 62);
+				tv = (int16_t)(Tables::GetForwardRank(next) == kFrontR ? 52 : 62);
 				if((ctrl & kStressField) == 0) {
 					tv -= 1;
 				}
@@ -767,6 +797,10 @@ namespace SharpVox {
 				}
 				int32_t idx2 = tv + (_curBlockIndex - kAp2) + rank * 6;
 				tv	     = _voiceNoiseAmplitudeTable[idx2];
+				if((cf & kVelar) != 0 && ((nf & kLiqGlideF) != 0 || ((nf & kVowelF) != 0 && Tables::GetForwardRank(next) == kBackR)) && _curBlockIndex >= kAp3) {
+					// velar burst before a liquid or back vowel is compact near 1-1.5 kHz (lip rounding)
+					tv = 0;
+				}
 				if((PC(index + 1) & kPlosive_Release) != 0 && tv >= 4) {
 					tv -= 4;
 				}
@@ -1173,6 +1207,30 @@ namespace SharpVox {
 						// labial release: lips open fast, keep the transition short so it does not read as /l/
 						headTime = headTime / 2;
 					}
+					if((_prevPhonFlags & kFric) != 0 && (_prevPhonFlags & (kLabialF | kDentalF)) != 0) {
+						// labiodental/dental fricatives barely constrain the tongue, the vowel starts near target
+						headLevel = (last + cb.curP_START_Targ) / 2;
+					}
+					if(_prevPhon == _P_ && _curBlockIndex == kF2) {
+						// P release: F2 moves during aspiration, a rise after voicing reads as /l/
+						headLevel = (last + cb.curP_START_Targ) / 2;
+					}
+					if((_curPhonCtrl & kWord_Start) != 0 && _curBlockIndex == kF1) {
+						// word-initial vowel opens near its F1, a low F1 onset reads as a DH before it
+						headLevel = (last + cb.curP_START_Targ) / 2;
+					}
+					if((_prevPhonFlags & kNasalF) != 0 && _curBlockIndex == kF1) {
+						// nasal release is abrupt, F1 jumps to the vowel as the velum closes
+						headLevel = cb.curP_START_Targ;
+					}
+					if((_prevPhonFlags & kNasalF) != 0 && _curBlockIndex == kF2) {
+						// F2 moves during the murmur, the vowel starts partway to its target
+						headLevel = (last + cb.curP_START_Targ) / 2;
+					}
+					if(_prevPhon == _W_ && _curBlockIndex == kF2) {
+						// gradual glide release, an abrupt F2 rise is the cue for /l/
+						headTime = 80 / kFrameTime;
+					}
 					if(_prevPhon == _R_ && _curBlockIndex == kF3) {
 						// slower F3 rise out of R
 						headTime = 100 / kFrameTime;
@@ -1194,6 +1252,11 @@ namespace SharpVox {
 							tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) * kVCLabialPct / 100;
 						}
 						tailTime  = std::min(std::max(tailTime, (int32_t)(kVCTransMs / kFrameTime)), room);
+						if(_curBlockIndex == kF3 && cb.curP_END_Targ < 1800) {
+							// r-coloring holds into the coda, the tongue leaves the retroflex shape late
+							tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) / 2;
+							tailTime  = std::min(tailTime, (int32_t)(25 / kFrameTime));
+						}
 					} else if(rawTarg >= kNoValue) {
 						tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) * kVowelDriftPct / 100;
 						tailTime  = room;
@@ -1202,6 +1265,14 @@ namespace SharpVox {
 					}
 				} else {
 					if(headTime > 0) headLevel = last;
+					if(_curPhon == _R_ && (_prevPhonFlags & kStopF) != 0 && _curBlockIndex == kF3 && headTime > 20 / kFrameTime) {
+						// the tongue curls during the closure, a slow F3 fall after release reads as a schwa
+						headTime = 20 / kFrameTime;
+					}
+					if((_curPhonFlags & kNasalF) != 0 && (_prevPhonFlags & kVowelF) != 0 && headTime > 20 / kFrameTime) {
+						// oral closure is abrupt, a slow F2 glide through the murmur reads as NG
+						headTime = 20 / kFrameTime;
+					}
 					tailTime = 0;
 				}
 			}
@@ -1417,6 +1488,10 @@ namespace SharpVox {
 			}
 			if((_prevPhonFlags & kVoicedF) != 0 && (_curPhonFlags & kNasalF) != 0 && _curBlockIndex == kAV) {
 				// Entering a nasal from a voiced segment: velum coupling is immediate
+				_transTime = 0;
+			}
+			if(_curBlockIndex == kAV && (_curPhonFlags & kVowelF) != 0 && (_curPhonCtrl & kWord_Start) != 0) {
+				// word-initial vowel: glottal attack at full level, a rising onset reads as DH
 				_transTime = 0;
 			}
 			ampT = cb.prevP_END_Targ - 10;
