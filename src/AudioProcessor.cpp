@@ -1,5 +1,6 @@
 #include "../include/AudioProcessor.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -1269,23 +1270,138 @@ namespace SharpVox {
 	}
 
 	// Per-class duration balance applied on top of the Klatt/Hertz rules.
-	static double DurationClassScale(int16_t phon, bool stressed, int16_t nextPhon) {
-		(void)nextPhon;
-		if(phon == _IX_ || phon == _AX_ || phon == _EL_ || phon == _EN_) return 0.48; // reduced / syllabic
-		if(phon == _ER_) return stressed ? 0.95 : 0.76;				      // ER carries the R like AR/OR
-		if(phon >= _IY_ && phon <= _YU_) return stressed ? 0.64 : 0.52;		      // full vowels
-		if(phon >= _IR_ && phon <= _UR_) return stressed ? 0.76 : 0.61;		      // r-colored vowels, carry the R
-		if(phon >= _M_ && phon <= _NG_) return 1.59;				      // nasals
-		if(phon >= _W_ && phon <= _LX_) return 1.65;				      // liquids / glides
-		if(phon == _V_ || phon == _DH_ || phon == _Z_ || phon == _ZH_) return 1.09;   // voiced fricatives
-		if(phon >= _F_ && phon <= _HH_) return 1.27;				      // voiceless fricatives
-		if((phon >= _P_ && phon <= _G_) || phon == _TX_ || phon == _DD_) return 1.14; // stops
-		if(phon == _CH_ || phon == _JH_) return 1.17; // affricates
-		if(phon == _DX_) return 1.0;		      // flap, table min = max = 20 ms
-		return 1.0;
+	enum Manner { kVoicedStop, kVoicelessStop, kVoicedFric, kVoicelessFric, kFlap, kVoicedAffricate, kVoicelessAffricate, kNasal, kLiquid, kGlide, kNoManner };
+
+	static Manner MannerOf(int16_t p) {
+		if(p == _DX_) return kFlap;
+		if(p >= _F_ && p <= _HH_) return (Tables::GetFeatureFlags(p) & kVoicedF) != 0 ? kVoicedFric : kVoicelessFric;
+		if(p == _CH_) return kVoicelessAffricate;
+		if(p == _JH_) return kVoicedAffricate;
+		if(p == _B_ || p == _D_ || p == _G_ || p == _DD_) return kVoicedStop;
+		if(p == _P_ || p == _T_ || p == _K_ || p == _TX_) return kVoicelessStop;
+		if(p >= _M_ && p <= _NG_) return kNasal;
+		if(p == _R_ || p == _L_ || p == _RX_ || p == _LX_) return kLiquid;
+		if(p == _W_ || p == _Y_) return kGlide;
+		return kNoManner;
 	}
 
-	// Duration model combines Klatt (1976) and Hertz (1982) rules for boundaries, stress, and clusters.
+	static int32_t StressOf(int64_t ctrl) {
+		return (ctrl & kPrimOrEmphStress) != 0 ? 2 : (ctrl & kSecondaryStress) != 0 ? 1 : 0;
+	}
+
+	bool AudioProcessor::SilentAt(int32_t i) {
+		return GetPhon2(i) == _SIL_;
+	}
+
+	bool AudioProcessor::VowelAt(int32_t i) {
+		int16_t p = GetPhon2(i);
+		return (p >= _IY_ && p <= _UR_) || p == _EL_ || p == _EN_;
+	}
+
+	bool AudioProcessor::WordStartAt(int32_t i) {
+		return !SilentAt(i) && ((GetCtrl2(i) & kWord_Start) != 0 || SilentAt(i - 1));
+	}
+
+	// Length of an English segment at the normal rate, a log sum of context factors (van Santen 1992, 1994).
+	// Fitted to four readers and the earlier Klatt rules, negative when a sound has no entry.
+	double AudioProcessor::EnglishDurationMs(int32_t i) {
+		const bool   vowel  = VowelAt(i);
+		const Manner manner = vowel ? kNoManner : MannerOf(GetPhon2(i));
+		if(!vowel && manner == kNoManner) {
+			return -1.0;
+		}
+
+		// the word
+		int32_t first = i, last = i;
+		while(!WordStartAt(first)) first--;
+		while(!SilentAt(last + 1) && !WordStartAt(last + 1)) last++;
+		int32_t vowels = 0, after = 0;
+		int64_t wordCtrl = 0;
+		for(int32_t k = first; k <= last; k++) {
+			wordCtrl |= GetCtrl2(k);
+			if(VowelAt(k)) {
+				vowels++;
+				after += k > i ? 1 : 0;
+			}
+		}
+		const int32_t wordType = (wordCtrl & kContent_Word) != 0 ? 0 : (wordCtrl & kPronounWord) != 0 ? 1 : 2;
+
+		// distance to the pause, the last rhyme starts at its vowel
+		int32_t toPause = 0;
+		for(int32_t k = i + 1; !SilentAt(k); k++) {
+			toPause += VowelAt(k) ? 1 : 0;
+		}
+		bool afterVowel = vowel;
+		for(int32_t k = i - 1; !afterVowel && !SilentAt(k); k--) {
+			afterVowel = VowelAt(k);
+		}
+		const bool    rhyme   = toPause == 0 && afterVowel;
+		const int32_t phrase  = rhyme ? 2 : toPause == 1 ? 1 : 0;
+		const bool    start   = WordStartAt(i);
+		const bool    prevV   = VowelAt(i - 1);
+		const bool    nextV   = VowelAt(i + 1);
+		const bool    nextNew = WordStartAt(i + 1);
+
+		if(vowel) {
+			int32_t before = start ? (SilentAt(i - 1) ? 0 : prevV ? 1 : 2) : prevV ? 3 : 4 + (int32_t)MannerOf(GetPhon2(i - 1));
+			if(!start && !prevV && MannerOf(GetPhon2(i - 1)) == kNoManner) {
+				before = 2;
+			}
+			const bool closed = !SilentAt(i + 1) && !nextV && !nextNew;
+			int32_t	   follow;
+			if(SilentAt(i + 1)) {
+				follow = 1;
+			} else if(nextNew) {
+				follow = nextV ? 2 : 0;
+			} else if(nextV) {
+				follow = 3;
+			} else {
+				const Manner m = MannerOf(GetPhon2(i + 1));
+				follow	       = m == kNoManner ? 0 : 4 + (int32_t)m;
+				if((m == kNasal || m == kLiquid) && !SilentAt(i + 2) && !WordStartAt(i + 2) && !VowelAt(i + 2)) {
+					const Manner m2 = MannerOf(GetPhon2(i + 2));
+					const bool   hard = m2 == kVoicelessStop || m2 == kVoicelessFric || m2 == kVoicelessAffricate;
+					if(hard || m2 == kVoicedStop || m2 == kVoicedFric || m2 == kVoicedAffricate) {
+						follow = 14 + (m == kLiquid ? 2 : 0) + (hard ? 0 : 1);
+					}
+				}
+			}
+			const int32_t stress = StressOf(GetCtrl2(i));
+			const int32_t sum    = Tables::VowelDuration[GetPhon2(i)][wordType][stress] +
+					    Tables::VowelDurationStress[wordType][stress][vowels == 1 ? 1 : 0] + Tables::VowelDurationBefore[before] +
+					    Tables::VowelDurationSyllable[std::min(after, (int32_t)2)][closed ? 1 : 0] + Tables::VowelDurationAfter[phrase][follow];
+			return std::exp(Tables::kVowelDurationBase + sum * 0.01);
+		}
+
+		static const int8_t kGroup[8] = {0, 0, 1, 1, 2, 3, 4, 5};
+		const bool	    end	      = SilentAt(i + 1) || nextNew;
+		const int32_t	    place     = start ? (nextV ? 0 : 1) : end ? (prevV ? 2 : 3) : prevV ? (nextV ? 4 : 5) : (nextV ? 6 : 7);
+		const int32_t	    group     = kGroup[place];
+		const Manner	    nextM     = MannerOf(GetPhon2(i + 1));
+		const Manner	    prevM     = MannerOf(GetPhon2(i - 1));
+		int32_t		    next      = 0;
+		if(!SilentAt(i + 1)) {
+			next = (nextNew ? 12 : 1) + (nextV ? 0 : nextM == kNoManner ? 0 : 1 + (int32_t)nextM);
+		}
+		const int32_t prev = prevV ? 3 : start ? (SilentAt(i - 1) ? 0 : 2) : prevM == kNoManner ? 2 : 4 + (int32_t)prevM;
+		int32_t	      stressPrev = 0, stressNext = 0;
+		for(int32_t k = i - 1; !SilentAt(k); k--) {
+			if(VowelAt(k)) {
+				stressPrev = StressOf(GetCtrl2(k));
+				break;
+			}
+		}
+		for(int32_t k = i + 1; !SilentAt(k); k++) {
+			if(VowelAt(k)) {
+				stressNext = StressOf(GetCtrl2(k));
+				break;
+			}
+		}
+		const int32_t sum = Tables::ConsonantDuration[GetPhon2(i) - _M_][place] + Tables::ConsonantDurationAfter[group][next] +
+				    Tables::ConsonantDurationBefore[group][prev] + Tables::ConsonantDurationStress[group][stressNext][stressPrev] +
+				    Tables::ConsonantDurationPhrase[phrase][rhyme ? 1 : 0][manner] + Tables::ConsonantDurationWord[wordType];
+		return std::exp(Tables::kConsonantDurationBase + sum * 0.01);
+	}
 
 	void AudioProcessor::ModDuration() {
 		_durBuf[0] = 1; // initial SIL = 5ms (1 frame)
@@ -1298,39 +1414,12 @@ namespace SharpVox {
 			_rateRatioLowGain = 65536;
 		}
 
-		int16_t prevPhon    = _SIL_;
-		int64_t prevCtrl    = 0;
-		bool	eFlag	    = false;
-		bool	contentWord = true;
-
+		bool emphatic = false;
 		for(int32_t i = 1; i < _phonBuf2InIndex; i++) {
 			int16_t	 curPhon    = GetPhon2(i);
 			int64_t	 curCtrl    = GetCtrl2(i);
-			int64_t	 curSylType = curCtrl & kSyllableTypeField;
-			int64_t	 curStress  = curCtrl & kStressField;
 			uint32_t curFlags   = Tables::GetFeatureFlags(curPhon);
 			bool	 curIsVowel = (curFlags & kVowelF) != 0;
-
-			prevPhon	   = GetPhon2(i - 1);
-			prevCtrl	   = GetCtrl2(i - 1);
-			uint32_t prevFlags = Tables::GetFeatureFlags(prevPhon);
-
-			int16_t	 nextPhon  = GetPhon2(i + 1);
-			int64_t	 nextCtrl  = GetCtrl2(i + 1);
-			uint32_t nextFlags = Tables::GetFeatureFlags(nextPhon);
-
-			int16_t	 next2Phon  = GetPhon2(i + 2);
-			int64_t	 next2Ctrl  = GetCtrl2(i + 2);
-			uint32_t next2Flags = Tables::GetFeatureFlags(next2Phon);
-
-			if((curCtrl & kWord_Start) != 0) {
-				contentWord = (curCtrl & kContent_Word) != 0;
-			}
-
-			int32_t percent	 = k100pct_Dur;
-			int32_t fixedDur = 0;
-			int32_t maxDur	 = Tables::GetMaximumDuration(curPhon);
-			int32_t minDur	 = Tables::GetMinimumDuration(curPhon);
 
 			// Singing duration
 			if((curCtrl & kSingingPhon) != 0) {
@@ -1347,13 +1436,13 @@ namespace SharpVox {
 				} else {
 					// Consonants before/after the note vowel use minimum duration
 					// so consonants are brief and the vowel sustains the note.
-					int32_t dd = minDur / kFrameTime;
+					int32_t dd = Tables::GetMinimumDuration(curPhon) / kFrameTime;
 					if(dd < 1) {
 						dd = 1;
 					}
 					_durBuf[i] = dd;
 				}
-				goto DURATION_DONE_END;
+				continue;
 			}
 
 			// Japanese mora-timed duration (Port et al. 1987)
@@ -1364,7 +1453,7 @@ namespace SharpVox {
 				}
 				int32_t d  = targetMs / kFrameTime;
 				_durBuf[i] = std::max(d, (int32_t)1);
-				goto DURATION_DONE_END;
+				continue;
 			}
 
 			// Pause insertion
@@ -1390,259 +1479,23 @@ namespace SharpVox {
 						d = 8 / kFrameTime;
 					}
 					_durBuf[i] = std::max(d, (int32_t)1);
-					goto DURATION_DONE_END;
+					continue;
 				}
 			}
 
-			// Clause-final lengthening (Klatt 1976, Table III Rule 4).
-			if((curSylType & kTerm_End) != 0) {
-				if((curFlags & kStopF) != 0) {
-					fixedDur = 0;
-				} else if((curFlags & kVoicedF) != 0 && (curFlags & kFric) != 0) {
-					fixedDur = 20;
-				} else if((curFlags & kVocLiq) != 0 && (nextFlags & kPlosFricF) != 0 && (nextFlags & kVoicedF) == 0) {
-					fixedDur = 15;
-				} else {
-					fixedDur = 40;
-				}
-
-				// final vowels keep their lengthening before a sonorant coda
-				if((nextFlags & kSonorantF) != 0 && !curIsVowel) {
-					fixedDur -= 20;
-				}
-
-				if(_phonBuf2InIndex < 10 && curStress != 0 && curIsVowel) {
-					fixedDur += (10 - _phonBuf2InIndex) * 5;
-				}
+			// emphasis runs to the end of its syllable
+			if((curCtrl & kWord_Initial_Consonant) != 0 || (curIsVowel && (curCtrl & kStressField) != kEmphaticStress)) {
+				emphatic = false;
 			}
-
-			if(curIsVowel) {
-				// Non-phrase-final shortening (Klatt 1976, Table II Rule 2, K=0.60).
-				if(curSylType < kVerb_End) {
-					percent = (int32_t)((int64_t)percent * 60 * pct >> 16);
-				}
-
-				// Non-word-final shortening (Klatt 1976, Table II Rule 3): non-final syllables
-				// in polysyllabic words only. Monosyllabic words are word-final by definition
-				// so the rule does not apply; unstressed shortening below handles them instead.
-				if((curCtrl & kMore_Than_One_Syllable_In_Word) != 0 && (curSylType & kSyllableTypeField) < kWord_End && (curStress & kPrimOrEmphStress) == 0) {
-					if((curCtrl & kSyllableOrderField) <= kFirst_Syllable_In_Word) {
-						percent = (int32_t)((int64_t)percent * 85 * pct >> 16);
-					} else {
-						percent = (int32_t)((int64_t)percent * 80 * pct >> 16);
-					}
-				}
-
-				// Polysyllabic shortening (Klatt 1976, Table II Rule 4, K=0.78).
-				// stressed word-final syllables are exempt
-				if((curCtrl & kMore_Than_One_Syllable_In_Word) != 0 &&
-				   ((curSylType & kWord_End) == 0 || (curStress & kPrimOrEmphStress) == 0)) {
-					percent = (int32_t)((int64_t)percent * 78 * pct >> 16);
-				}
+			if((curCtrl & kStressField) == kEmphaticStress) {
+				emphatic = true;
 			}
-
-			// Non-word-initial consonant shortening (Klatt 1976, Table III Rule 1, K=0.70).
-			// word final obstruents are exempt from this, they hold the juncture and run as long as onsets
-			if(!curIsVowel && (curCtrl & kWord_Initial_Consonant) == 0) {
-				bool finalObstruent = (curFlags & (kFric | kStopF)) != 0 && ((nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_);
-				if(!finalObstruent) {
-					percent = (int32_t)((int64_t)percent * 70 * pct >> 16);
-				}
-			}
-
-			// Word-final consonant lengthening, codas run ~1.35x onsets in the Piper reference
-			// a coda before a vowel-initial word resyllabifies as its onset and stays short ("in a")
-			if(!curIsVowel && (curFlags & kConsonantF) != 0 && ((nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_) &&
-			   (Tables::GetFeatureFlags(nextPhon) & kVowelF) == 0) {
-				// a final stop before a consonant gets no lengthening, a long closure hides its place
-				bool unreleased = (curFlags & kStopF) != 0 && nextPhon != _SIL_;
-				percent = (int32_t)((int64_t)percent * (unreleased ? 100 : 135) * pct >> 16);
-			}
-
-			// intervocalic N is brief, the closure spans only the syllable juncture
-			if(curPhon == _N_ && (Tables::GetFeatureFlags(prevPhon) & kVowelF) != 0 && (Tables::GetFeatureFlags(nextPhon) & kVowelF) != 0) {
-				percent = (int32_t)((int64_t)percent * 72 * pct >> 16);
-			}
-
-			// Unstressed shortening
-			if((curStress & kPrimOrEmphStress) == 0) {
-				if((curFlags & kPlosFricF) == 0 && (curFlags & kGStopF) == 0) {
-					minDur -= minDur >> 2;
-				}
-
-				if(curIsVowel) {
-					// Pitch-accented vowels are exempt from shortening: per Bolinger (1958),
-					// duration increase is caused by accent execution, not lexical stress.
-					bool hasPitchAccent = (curCtrl & (kPitchRise | kPitchFall | kPitchRise1 | kPitchFall1)) != 0;
-					if(!hasPitchAccent) {
-						if((curCtrl & kSyllableOrderField) == kMid_Syllable_In_Word) {
-							percent = (int32_t)((int64_t)percent * 55 * pct >> 16);
-						} else {
-							percent = (int32_t)((int64_t)percent * 70 * pct >> 16);
-						}
-					}
-				} else {
-					if(curPhon >= _W_ && curPhon <= _L_) {
-						percent = (int32_t)((int64_t)percent * 60 * pct >> 16);
-					} else {
-						percent = (int32_t)((int64_t)percent * 70 * pct >> 16);
-					}
-				}
-			}
-
-			// Emphatic lengthening
-			if((curCtrl & kWord_Initial_Consonant) != 0 || (curIsVowel && curStress != kEmphaticStress)) {
-				eFlag = false;
-			}
-			if(curStress == kEmphaticStress) {
-				eFlag = true;
-			}
-			if(eFlag) {
-				fixedDur += curIsVowel ? 60 : 20;
-			}
-
-			// Postvocalic context (House & Fairbanks 1953, JASA 25:105; Chen 1970, Phonetica 22:129; Hertz 1982 rules 14/15)
-			{
-				bool	vocFlag	  = false;
-				bool	voiceless = false;
-				int16_t theObstr  = _SIL_;
-				int64_t num1	  = k100percent;
-
-				if(curIsVowel ||
-				   (((curFlags & kVocLiq) != 0 || (curFlags & kNasalF) != 0) &&
-				    (curCtrl & kStressedWInitial) == 0 && (nextFlags & kPlosFricF) != 0)) {
-					if((nextFlags & kVowelF) == 0 && (nextCtrl & kStressedWInitial) == 0) {
-						theObstr = nextPhon;
-						if(((nextFlags & kVocLiq) != 0 || (nextFlags & kNasalF) != 0) &&
-						   (next2Ctrl & kStressedWInitial) == 0 && (next2Flags & kPlosFricF) != 0) {
-							vocFlag	 = true;
-							theObstr = next2Phon;
-						}
-
-						if(theObstr != _SIL_) {
-							uint32_t obFlags = Tables::GetFeatureFlags(theObstr);
-							if((obFlags & kVoicedF) == 0) {
-								voiceless = true;
-								fixedDur -= fixedDur >> 1;
-								num1 = k1pct * 80;
-								if((obFlags & (kStopF | kAffricateF)) != 0) {
-									num1 = k1pct * 55;
-								}
-							} else if((obFlags & kPlosFricF) != 0) {
-								// Hertz 1982 rules 14/15: pre-fricative 135%, pre-voiced stop 130%
-								num1 = (obFlags & kFric) != 0 ? k1pct * 135 : k1pct * 130;
-								if((obFlags & kStopF) == 0 && theObstr != _DX_ && (curCtrl & kPrimOrEmphStress) != 0) {
-									fixedDur += curSylType < kTerm_End ? 12 : 25;
-								}
-							} else if((obFlags & kNasalF) != 0) {
-								num1 = k1pct * 85;
-							}
-							// Hertz 1982 (.20)/(.80) windowing: voicing-context scaling applies only to the segment nucleus.
-							percent = (int32_t)((2 * k100pct_Dur + 3 * percent) / 5);
-						}
-					}
-
-					// Non-final contexts keep 3/4 of pre-voiceless shortening but only 1/2 of the lengthening (EV table)
-					if(curSylType < kTerm_End || vocFlag) {
-						num1 = voiceless ? (3 * num1 + k100percent) >> 2 : (num1 >> 1) + kOneHalf;
-					}
-
-					percent = (int32_t)((int64_t)percent * num1 >> 16);
-				}
-			}
-
-			// Cluster shortening
-			if(curIsVowel) {
-				if((nextFlags & kVowelF) != 0) {
-					fixedDur += 30;
-				}
-				if((curCtrl & kSyllableOrderField) == kFirst_Syllable_In_Word &&
-				   (curCtrl & kPrimOrEmphStress) != 0 &&
-				   (prevCtrl & kWord_Initial_Consonant) == 0) {
-					fixedDur += 25;
-				}
-			} else if((curFlags & kConsonantF) != 0) {
-				// cluster shortening stays inside the word so the juncture keeps both consonants long (Lehiste 1960)
-				if((nextFlags & kConsonantF) != 0 && curSylType < kTerm_End && (nextCtrl & kWord_Start) == 0) {
-					int64_t num1 = k1pct * 55;
-					if((curFlags & kNasalF) != 0 && (nextCtrl & kWord_Initial_Consonant) != 0) {
-						num1 = k1pct * 150;
-					}
-					minDur -= minDur >> 2;
-					if((curFlags & kStopF) != 0 && (nextFlags & kStopF) != 0) {
-						// stop-stop closures stay long
-						num1 = k1pct * 85;
-					}
-					if((curPhon == _F_ || (curFlags & kStopF) != 0) && (nextFlags & kLiqGlideF) != 0) {
-						// F and stops keep their length before a liquid, a short one loses place and voicing
-						num1 = k1pct * 100;
-					}
-					if(curPhon == _S_ || curPhon == _TH_) {
-						if((nextFlags & kStopF) != 0) {
-							num1 = k1pct * 50;
-						}
-						if(nextPhon == _SH_) {
-							int32_t dh = 12;
-							int32_t dd = (dh * _userDurBuf2[i]) >> kDurStepRes;
-							dd /= kFrameTime;
-							if(dd < 1) {
-								dd = 1;
-							}
-							_durBuf[i] = dd;
-							goto DURATION_DONE_END;
-						}
-					}
-					percent = (int32_t)((int64_t)percent * num1 >> 16);
-				}
-
-				if((prevFlags & kConsonantF) != 0 && (curCtrl & kWord_Start) == 0) {
-					int64_t num1 = k1pct * 55;
-					minDur -= minDur >> 2;
-					bool wordFinal = (nextCtrl & kWord_Start) != 0 || nextPhon == _SIL_;
-					if((curFlags & kLiqGlideF) != 0) {
-						// onset liquid is mostly transition, a steady one is heard as an extra vowel
-						num1 = k1pct * 20;
-					}
-					if((curFlags & kStopF) != 0) {
-						if(wordFinal && curPhon == _D_ && (prevFlags & kNasalF) != 0 && (Tables::GetFeatureFlags(nextPhon) & kConsonantF) != 0) {
-							// D between N and a consonant ("and the") is a brief tap, a long one is heard twice
-							num1 = k1pct * 25;
-						} else if(wordFinal) {
-							// word-final stop closures carry the juncture ("and|", "pink|")
-							num1 = k1pct * 85;
-						} else if(prevPhon == _S_) {
-							num1 = k1pct * 60;
-						} else if((prevFlags & kNasalF) != 0 && curStress == 0) {
-							num1 = k1pct * 10;
-						} else if((prevFlags & kStopF) != 0) {
-							num1 = k1pct * 85;
-						}
-					}
-					percent = (int32_t)((int64_t)percent * num1 >> 16);
-				}
-			}
-
-			// Plosive aspiration lengthening (Hertz 1991, sec.2.2: aspiration aligns with the CV transition).
-			if((curFlags & kSonorantF) != 0 && (prevFlags & kVoicedF) == 0 && (prevFlags & kStopF) != 0) {
-				fixedDur += 20;
-			}
-
-			// Glide lengthening
-			if((curFlags & kVowel1F) != 0 && (prevFlags & kSonorConsonF) != 0 && (prevFlags & kNasalF) == 0) {
-				if(fixedDur == 0) {
-					fixedDur = 20;
-				}
-			}
-
-			// Short phrase lengthening
-			if(_phonBuf2InIndex < 10 && minDur != maxDur) {
-				fixedDur += (5 - (_phonBuf2InIndex >> 1)) * kFrameTime;
-			}
+			int32_t emphasis = emphatic ? (curIsVowel ? 60 : 20) : 0;
 
 			// Pronoun emphasis lengthening (VocalConfidence, VoiceData).
 			// Applies only to the vowel portion so consonant onsets stay crisp.
 			if(_vocalConfidence > 0 && (curCtrl & kPronounWord) != 0 && curIsVowel) {
-				fixedDur += _vocalConfidence * 40 / 100;
+				emphasis += _vocalConfidence * 40 / 100;
 			}
 
 			// Rate change (Klatt 1979).
@@ -1655,32 +1508,15 @@ namespace SharpVox {
 			}
 
 			{
-				// Incompressibility (Klatt 1976, eq. 1): D_j = K*(D_i - D_min) + D_min,
-				// where D_min is the minimum physiologically achievable duration.
-				int32_t durHold = (percent * (maxDur - minDur) >> 7) + minDur;
-				if(_speechRate != kNormal_Speech_Rate && durHold != 0) {
-					durHold	 = (int32_t)((durHold * _rateRatioLowGain) >> 16);
-					fixedDur = (int32_t)((fixedDur * _rateRatio) >> 16);
+				double ms = EnglishDurationMs(i);
+				if(ms < 0.0) {
+					ms = Tables::GetMinimumDuration(curPhon);
 				}
-				if((curCtrl & kJapaneseMora) == 0) {
-					double sc = DurationClassScale(curPhon, (curStress & kPrimOrEmphStress) != 0, nextPhon);
-					// Function-word reduction, EV vowels in function words run ~60% of content-word vowels.
-					// schwa and IH are already near their floors and are left alone so "the", "a", "is" keep a nucleus
-					if(!contentWord && (curCtrl & kPronounWord) == 0 && curPhon != _AX_ && curPhon != _IX_ && curPhon != _IH_) {
-						sc *= curIsVowel ? 0.8 : 0.9;
-						if(curPhon == _AA_ || curPhon == _AO_) {
-							// a short open vowel reads as AH ("on")
-							sc = 1.0;
-						}
-					}
-					if(curPhon == _DH_ && (prevFlags & kNasalF) != 0) {
-						// DH after a nasal assimilates to a brief dental release, a long one reads as D
-						sc *= 0.6;
-					}
-					durHold = (int32_t)(durHold * sc + 0.5);
+				if(_speechRate != kNormal_Speech_Rate) {
+					ms	 = ms * _rateRatioLowGain / 65536.0;
+					emphasis = (int32_t)((emphasis * _rateRatio) >> 16);
 				}
-				// clause-final lengthening is added after the class scale
-				durHold += fixedDur;
+				int32_t durHold = (int32_t)(ms + kFrameTime * 0.5) + emphasis;
 
 				int32_t d = (durHold * _userDurBuf2[i]) >> kDurStepRes;
 				d /= kFrameTime;
@@ -1704,8 +1540,6 @@ namespace SharpVox {
 				}
 				_durBuf[i] = std::max(d, (int32_t)1);
 			}
-
-		DURATION_DONE_END:;
 		}
 
 		_rateRatio	  = savedRateRatio;

@@ -71,9 +71,6 @@ namespace SharpVox {
 		static constexpr int32_t kMinSonorantFrames = SVX_MIN_SONORANT_FRAMES;
 		static constexpr int32_t k1pct		    = 655;
 		static constexpr int32_t pct		    = 655;
-		static constexpr int32_t kOneHalf	    = 0x8000;
-		static constexpr int32_t k100percent	    = 0x10000;
-		static constexpr int32_t k100pct_Dur	    = 128;
 
 		// Hz-based pitch offsets from kNormalPitch
 		static constexpr int32_t kHZ_4	= 591 - kNormalPitch; // 12
@@ -237,6 +234,10 @@ namespace SharpVox {
 
 		// Duration pipeline
 		void ModDuration();
+		bool   SilentAt(int32_t i);
+		bool   VowelAt(int32_t i);
+		bool   WordStartAt(int32_t i);
+		double EnglishDurationMs(int32_t i);
 
 		bool UseRateTimeline();
 		void ApplyRateTimeline();

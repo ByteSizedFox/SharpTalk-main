@@ -109,7 +109,6 @@ namespace SharpVox {
 	constexpr int64_t kFirst_Syllable_In_Word	  = 0x0100;
 	constexpr int64_t kMid_Syllable_In_Word		  = 0x0200;
 	constexpr int64_t kLast_Syllable_In_Word	  = 0x0300;
-	constexpr int64_t kMore_Than_One_Syllable_In_Word = 0x0300;
 	constexpr int64_t kPrimaryStress		  = 0x0400;
 	constexpr int64_t kSecondaryStress		  = 0x0800;
 	constexpr int64_t kEmphaticStress		  = 0x1000;
@@ -135,7 +134,6 @@ namespace SharpVox {
 	constexpr int64_t kPitchFall1			  = 0x08000000L;
 	constexpr int64_t kLowVibrato			  = 0x10L;
 	constexpr int64_t kCompoundNoun			  = 0x8000L;
-	constexpr int64_t kStressedWInitial		  = kIsStressed | kWord_Initial_Consonant;
 	constexpr int64_t kJapaneseMora			  = 0x100000000LL;
 	// content word that is usually left unaccented or weakly accented like light verbs, quantifiers, degree adverbs, set on every phoneme
 	constexpr int64_t kLightContent	   = 0x200000000LL;
@@ -169,13 +167,11 @@ namespace SharpVox {
 	constexpr uint32_t kPalatalF	 = 1u << 17;
 	constexpr uint32_t kYGlideStartF = 1u << 18;
 	constexpr uint32_t kYGlideEndF	 = 1u << 19;
-	constexpr uint32_t kGStopF	 = 1u << 20;
 	constexpr uint32_t kFrontF	 = 1u << 21;
 	constexpr uint32_t kDiphthongF	 = 1u << 22;
 	constexpr uint32_t kHasReleaseF	 = 1u << 23;
 	constexpr uint32_t kAffricateF	 = 1u << 24;
 	constexpr uint32_t kLiqGlide2F	 = 1u << 25;
-	constexpr uint32_t kVocLiq	 = 1u << 26;
 	constexpr uint32_t kFric	 = 1u << 27;
 
 	// Pitch buffer event flags

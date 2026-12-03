@@ -108,6 +108,21 @@ namespace SharpVox {
 		static const int16_t	 DefaultTargetFrequenciesTable[];
 		static const int16_t	 BurstDurationTable[];
 
+		// English durations as log sums of context factors, hundredths of a neper (van Santen 1992, 1994)
+		static const int8_t VowelDuration[35][3][3];
+		static const int8_t VowelDurationStress[3][3][2];
+		static const int8_t VowelDurationBefore[14];
+		static const int8_t VowelDurationSyllable[3][2];
+		static const int8_t VowelDurationAfter[3][18];
+		static const int8_t ConsonantDuration[32][8];
+		static const int8_t ConsonantDurationAfter[6][23];
+		static const int8_t ConsonantDurationBefore[6][14];
+		static const int8_t ConsonantDurationStress[6][3][3];
+		static const int8_t ConsonantDurationPhrase[3][2][10];
+		static const int8_t ConsonantDurationWord[3];
+		static constexpr double kVowelDurationBase = 4.2861; // log ms
+		static constexpr double kConsonantDurationBase = 4.1048;
+
 		static constexpr int32_t PhonemePitchTableLength	 = 62;
 		static constexpr int32_t JapanesePhonemePitchTableLength = 5;
 		static const int16_t	 PhonemePitchTable[];
