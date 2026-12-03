@@ -17,9 +17,9 @@ add_library(sharpvox::sharpvox ALIAS sharpvox)
 
 target_include_directories(sharpvox PUBLIC
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/platform/lib>
 	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/include>
-	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox>
+	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/platform/lib>
 )
 
 if(HAVE_MECAB)
