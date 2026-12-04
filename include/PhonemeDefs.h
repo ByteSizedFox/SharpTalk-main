@@ -181,6 +181,7 @@ namespace SharpVox {
 	constexpr int16_t kResetDecline	      = 0x8;
 	constexpr int16_t kPhraseReset	      = 0x10;
 	constexpr int16_t kPitchRiseFall1_Flg = 0x20;
+	constexpr int16_t kPitchJapanese_Flg  = 0x40;
 
 } // namespace SharpVox
 

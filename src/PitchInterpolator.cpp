@@ -101,7 +101,9 @@ namespace SharpVox {
 
 	// fires the clause phrase command
 	void PitchInterpolator::FirePhraseCommand() {
-		_fuji.Phrase((double)_vpFujiPhraseAmp / k100percent, kPhraseLenFrames);
+		double amp = (double)_vpFujiPhraseAmp / k100percent;
+		if(_japanese) amp *= kJapanesePhraseScale;
+		_fuji.Phrase(amp, kPhraseLenFrames);
 	}
 
 	int16_t PitchInterpolator::Step() {
@@ -263,6 +265,7 @@ namespace SharpVox {
 	int32_t PitchInterpolator::ComputeIntonationOffset(int32_t userPitch) {
 		// Declination ramp (linear in log-pitch = exponential F0 decay)
 		int32_t baseLineOffset = _baselineStartOffset - (int32_t)(_downRampOffset >> 16) + userPitch;
+		if(_japanese) baseLineOffset = userPitch; // no declination ramp
 		_dbgBaselineOffset     = baseLineOffset - userPitch;
 		if(baseLineOffset > _baselineEndOffset) {
 			_downRampOffset += _downRampStep;
@@ -301,6 +304,9 @@ namespace SharpVox {
 	// mean offset by replaying the intonation profile.
 	void PitchInterpolator::BuildFujiProsody() {
 		const int32_t n = _plan.PhonBufInIndex;
+		for(int32_t i = 0; i < n; ++i) {
+			if((GetPhonCtrl(i) & kJapaneseMora) != 0) _japanese = true;
+		}
 		_wordNuclei.assign((size_t)n, 0);
 		_wordHadPrimary.assign((size_t)n, false);
 		_phonStartFrame.assign((size_t)n + 1, 0);
@@ -431,10 +437,11 @@ namespace SharpVox {
 		// accents stay near-nuclear so the clause doesn't ride flat.
 		double	   amp	      = 0.0;
 		double	   prominence = 1.0;
-		const bool japanese   = (GetPhonCtrl(phon) & kJapaneseMora) != 0;
+		const bool japanese   = (flags & kPitchJapanese_Flg) != 0;
 		const bool nuclear    = (flags & kPitchRiseFall_Flg) != 0 && !japanese;
 		if((flags & kPitchRiseFall_Flg) != 0) {
 			amp = (double)_vpFujiPrimaryAccentAmp / k100percent;
+			if(japanese) amp *= kJapaneseAccentScale;
 			// yes/no questions have low nuclear accent (L*) ahead of the final rise
 			if(nuclear && _plan.EndPunctuation == _Quest_) {
 				amp *= kQuestionNuclearScale;
@@ -467,7 +474,7 @@ namespace SharpVox {
 		if(amp <= 0.0) return;
 
 		// Clause-start de-accenting
-		{
+		if(!japanese) {
 			double phraseAmp = (double)_vpFujiPhraseAmp / k100percent;
 			if(phraseAmp > 0.0) {
 				double humpFrac = _fuji.PhraseResp() / phraseAmp;
@@ -493,11 +500,13 @@ namespace SharpVox {
 
 		// Pulse length = vowel duration, clamped to a window
 		int32_t dur  = nuclear ? (int32_t)(durationFrames * kNuclearPulseScale) : durationFrames;
-		int32_t pMin = japanese ? kJapaneseMinPulseFrames : kMinAccentPulseFrames;
-		int32_t pMax = japanese ? kJapaneseMaxPulseFrames : kMaxAccentPulseFrames;
-		if(dur < pMin) dur = pMin;
-		if(dur > pMax) dur = pMax;
-		if(_vpFujiMonoAccentDurScale > 0.0 && _vpFujiMonoAccentDurScale < 1.0 && phon >= 0 && phon < (int32_t)_wordNuclei.size() && _wordNuclei[phon] == 1) {
+		if(japanese) {
+			dur += kJapaneseAccentHang;
+		} else {
+			if(dur < kMinAccentPulseFrames) dur = kMinAccentPulseFrames;
+			if(dur > kMaxAccentPulseFrames) dur = kMaxAccentPulseFrames;
+		}
+		if(!japanese && _vpFujiMonoAccentDurScale > 0.0 && _vpFujiMonoAccentDurScale < 1.0 && phon >= 0 && phon < (int32_t)_wordNuclei.size() && _wordNuclei[phon] == 1) {
 			dur = (int32_t)(dur * _vpFujiMonoAccentDurScale);
 			if(dur < 12) dur = 12;
 		}

@@ -304,6 +304,20 @@ namespace SharpVox {
 		return U16(Section(kSecContexts) + kContextSize * context + 4);
 	}
 
+	const char* JapaneseDict::Name(int section, uint32_t n) const {
+		const char* name = reinterpret_cast<const char*>(Section(section));
+		for(; n > 0; n--) name += std::strlen(name) + 1;
+		return name;
+	}
+
+	const char* JapaneseDict::ConjugationForm(uint16_t context) const {
+		return Name(kSecConjugationForms, Section(kSecContexts)[kContextSize * context + 7]);
+	}
+
+	const char* JapaneseDict::ChainRule(uint8_t chain) const {
+		return Name(kSecChains, chain);
+	}
+
 	uint16_t JapaneseDict::Row(uint16_t context) const {
 		return U16(Section(kSecContexts) + kContextSize * context + 8);
 	}
@@ -319,15 +333,10 @@ namespace SharpVox {
 		return (int16_t)U16(Section(kSecCosts) + 2 * id);
 	}
 
-	std::string JapaneseDict::PronToHiragana(const Entry& e) const {
+	std::string JapaneseDict::PronToHiragana(const std::string& pron) {
 		std::string out;
-		std::string pron = Pronunciation(e);
 		for(size_t i = 0; i < pron.size(); i++) {
 			uint8_t kana = (uint8_t)pron[i];
-			if(kana == 255) {
-				i++; // accent of the next unit
-				continue;
-			}
 			if(kana == 0) continue;
 			uint32_t cp = 0x30A0u + kana;
 			if(cp >= 0x30A1 && cp <= 0x30F6) cp -= 0x60;

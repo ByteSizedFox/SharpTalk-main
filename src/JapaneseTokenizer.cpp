@@ -146,11 +146,23 @@ namespace SharpVox {
 			w.begin	  = offset[node.begin];
 			w.len	  = offset[node.end] - w.begin;
 			w.pos	  = s_dict.PosId(node.entry.context);
+			w.form	  = s_dict.ConjugationForm(node.entry.context);
+			w.rule	  = s_dict.ChainRule(node.entry.chain);
 			w.accent  = node.entry.accent;
-			w.chain	  = node.entry.chain;
 			w.unknown = node.unknown;
-			w.pron	  = s_dict.PronToHiragana(node.entry);
-			words.push_back(w);
+
+			// a compound is one word per accent unit, the list is reversed below
+			std::string pron  = s_dict.Pronunciation(node.entry);
+			size_t	    first = words.size();
+			for(size_t at = 0;;) {
+				size_t end = pron.find('\xFF', at);
+				w.pron	   = JapaneseDict::PronToHiragana(pron.substr(at, end == std::string::npos ? end : end - at));
+				words.insert(words.begin() + first, w);
+				if(end == std::string::npos) break;
+				w.accent       = (uint8_t)pron[end + 1];
+				w.compoundUnit = true;
+				at	       = end + 2;
+			}
 		}
 		std::reverse(words.begin(), words.end());
 		return words;

@@ -1618,9 +1618,10 @@ namespace SharpVox {
 		int32_t vowelIdx[64];
 		int32_t vowelCount = 0;
 		bool	inJp	   = false;
+		bool	assigned   = false; // the parser already knows the accents
 
 		auto flushClause = [&]() {
-			if(inJp && vowelCount > 0) {
+			if(inJp && vowelCount > 0 && !assigned) {
 				if(vowelCount >= 2) {
 					_phonCtrlBuf2[vowelIdx[1]] |= kPitchRise;
 				}
@@ -1628,6 +1629,7 @@ namespace SharpVox {
 			}
 			vowelCount = 0;
 			inJp	   = false;
+			assigned   = false;
 		};
 
 		for(int32_t i = 0; i < _phonBuf2InIndex; i++) {
@@ -1641,6 +1643,7 @@ namespace SharpVox {
 
 			if((curCtrl & kJapaneseMora) != 0) {
 				inJp		   = true;
+				if((curCtrl & (kPitchRise | kPitchFall)) != 0) assigned = true;
 				bool isPitchBearer = (curFlags & kVowelF) != 0 ||
 						     _phonBuf2[i] == (int16_t)_N_;
 				if(isPitchBearer && vowelCount < 64) {
@@ -1878,7 +1881,7 @@ namespace SharpVox {
 	//   kPitchFall carries the full nuclear accent as a single event.
 	//   English declaratives: peak-targeting nuclear hat (H* shape).
 	//   English questions: near-level nuclear before the rising boundary tone.
-	//   Japanese: legacy split-event model retained (abrupt mora-boundary pitch accent).
+	//   Japanese: one event per accent phrase, held from kPitchRise to kPitchFall.
 	//
 	// Pre-nuclear head (kPitchRise1 / kPitchFall1):
 	//   Smaller accent events on stressed vowels in the pre-nuclear region.
@@ -1916,18 +1919,20 @@ namespace SharpVox {
 			}
 
 			bool isVowelSlot = (curFlags & kVowelF) != 0 ||
-					   ((curCtrl & kJapaneseMora) != 0 && curPhon == _N_);
+					   ((curCtrl & kJapaneseMora) != 0 && (curPhon == _N_ || (curCtrl & (kPitchRise | kPitchFall)) != 0));
 			if(isVowelSlot) {
 				// NUCLEAR RISE - marks the start of the nuclear region.
-				// Japanese: fire an abrupt mora-level rise event (mora-timed pitch accent).
 				// English: no separate event; the nuclear accent fires as a single H* event
 				// at the kPitchFall vowel below (Taylor 2000 single-event-per-nucleus model).
 				if((curCtrl & kPitchRise) != 0 && pitchIsFallen) {
 					if((curCtrl & kJapaneseMora) != 0) {
-						int16_t riseAmt = _vpRiseAmt;
-						int16_t riseDur = (int16_t)std::min((int32_t)curDur, (int32_t)(30 / kFrameTime));
-						StorePitchEvent(riseAmt, riseDur, 0, kPitchRiseFall_Flg);
-						curBaseline += riseAmt;
+						// one command held to the end of the vowel before the drop
+						int32_t held = curDur;
+						for(int32_t k = i; k + 1 < _phonBuf2InIndex && (GetCtrl2(k) & kPitchFall) == 0; k++) {
+							held += _durBuf[k + 1];
+						}
+						StorePitchEvent(_vpRiseAmt, (int16_t)held, kJapaneseAccentOnset, kPitchRiseFall_Flg | kPitchJapanese_Flg);
+						curBaseline += _vpRiseAmt;
 					}
 					pitchIsFallen = false;
 				}
@@ -2020,16 +2025,12 @@ namespace SharpVox {
 						}
 					}
 
-					// Japanese: pure-fall with rise compensation; legacy timeT formula.
 					// English: peak-targeting nuclear hat. The event rises to the same
 					// absolute peak line as the head accents (RiseAmt1) and plunges to
 					// an absolute floor of fallAmt below the baseline (MITalk Tune A
 					// constant terminal value). amp encodes 2*peak+floor.
 					if((curCtrl & kJapaneseMora) != 0) {
-						int16_t timeT = (int16_t)(curDur - (160 / kFrameTime));
-						if(timeT < 25 / kFrameTime) timeT = (int16_t)(25 / kFrameTime);
-						fallAmt = (int16_t)(((int64_t)_vpAssertiveness * fallAmt >> 16) - _vpRiseAmt);
-						StorePitchEvent((int16_t)(-fallAmt), curDur, timeT, kPitchRiseFall_Flg);
+						fallAmt = (int16_t)(0 - _vpRiseAmt);
 					} else {
 						int16_t nucPeak = _vpRiseAmt1;
 						if(_endPunctuation == _Quest_ || _endPunctuation == _Tilde_) {

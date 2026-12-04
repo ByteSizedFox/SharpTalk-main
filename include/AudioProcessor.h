@@ -87,6 +87,7 @@ namespace SharpVox {
 		// accent and boundary tone placement,  Onsets are frames relative to the vowel start
 		// accent commands lead the stressed vowel by 15-20 ms
 		static constexpr int16_t kHeadAccentOnset    = -3;
+		static constexpr int16_t kJapaneseAccentOnset = -8;
 		static constexpr int16_t kNuclearAccentOnset = -4;
 		// boundary tone targets in pitch units, yes/no question rise
 		// start end and comma continuation rise.

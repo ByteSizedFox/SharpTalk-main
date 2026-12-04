@@ -13,7 +13,9 @@ namespace SharpVox {
 		std::string pron; // hiragana, empty when the word has no known reading
 		uint16_t    pos	    = 0;
 		uint8_t	    accent  = 255;
-		uint8_t	    chain   = 0;
+		const char* rule    = "*"; // accent combining rule
+		const char* form    = "*"; // conjugation form
+		bool	    compoundUnit = false; // continues a dictionary compound with its own accent
 		bool	    unknown = false;
 
 		// Endings and suffixes continue the previous word. Ids follow NAIST-jdic pos-id.def.

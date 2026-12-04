@@ -47,6 +47,9 @@ namespace SharpVox {
 		void	  Unknown(uint8_t type, std::vector<Entry>& out) const;
 
 		uint16_t PosId(uint16_t context) const;
+		// Names from the source dictionary, stored in place.
+		const char* ConjugationForm(uint16_t context) const;
+		const char* ChainRule(uint8_t chain) const;
 		// Connection table row of a word's left side and column of its right side.
 		uint16_t Row(uint16_t context) const;
 		uint16_t Column(uint16_t context) const;
@@ -60,7 +63,7 @@ namespace SharpVox {
 
 		// Katakana offsets from U+30A0, 0 devoices, 255 and an accent start a compound unit.
 		std::string Pronunciation(const Entry& e) const;
-		std::string PronToHiragana(const Entry& e) const;
+		static std::string PronToHiragana(const std::string& pron);
 
 	    private:
 		struct Word {
@@ -79,6 +82,7 @@ namespace SharpVox {
 		};
 
 		const uint8_t* Section(int n) const;
+		const char*    Name(int section, uint32_t n) const;
 		const uint8_t* BlockStart(uint32_t block) const;
 		const uint8_t* ReadWord(const uint8_t* p, Word& w) const;
 		const uint8_t* ReadRecord(const uint8_t* p, Record& r) const;

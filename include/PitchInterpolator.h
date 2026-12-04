@@ -133,6 +133,7 @@ namespace SharpVox {
 		int32_t		     _lastVowelStartFrame;
 		int32_t		     _lastVowelDur;
 		int32_t		     _clauseFrame;
+		bool		     _japanese = false;
 		int32_t		     _phraseFireFrame; // clause frame of the last phrase command fire
 
 		// Continuation-clause level offset (pitch units, pre-scaling)
@@ -160,12 +161,15 @@ namespace SharpVox {
 		static constexpr int32_t kFrameTime   = 5;
 		static constexpr int32_t pct	      = 655;
 		static constexpr int32_t k100percent  = 0x10000;
-		// accent pulse length window. Japanese keeps the original window, which links mora accents together
+		// accent pulse length window, Japanese accents last as long as the high moras
 		static constexpr int32_t kMinAccentPulseFrames	 = 9;
 		static constexpr int32_t kMaxAccentPulseFrames	 = 52;
-		static constexpr int32_t kJapaneseMinPulseFrames = 25;
-		static constexpr int32_t kJapaneseMaxPulseFrames = 60;
 		static constexpr double	 kNuclearPulseScale	 = 1.15;
+
+		// Japanese accents rise before the first high mora and fall after the last, sizes measured on VOICEVOX and Open JTalk
+		static constexpr int32_t kJapaneseAccentHang  = 24;
+		static constexpr double	 kJapaneseAccentScale = 1.6;
+		static constexpr double	 kJapanesePhraseScale = 0.3;
 
 		// phrase filter rise time, 65 frames = 325 ms (alpha ~3.1/s), in the range fitted to English read speech, the TGSpeechBox default of 39 frames made the phrase hump peak and decay too early.
 		static constexpr int32_t kPhraseLenFrames = 65;

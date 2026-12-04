@@ -595,7 +595,16 @@ namespace SharpVox {
 								  const std::vector<JapaneseWord>& words) {
 		std::vector<uint32_t> cps;
 		std::vector<bool>     boundary;
-		for(const auto& w : words) {
+		std::vector<uint32_t> highSpan; // accent phrase number where pitch is high, else 0
+		const auto	      phrases = JapaneseAccent::Phrases(text, words);
+		size_t		      phrase  = 0;
+		int32_t		      mora    = 0;
+		for(size_t wi = 0; wi < words.size(); wi++) {
+			const auto& w = words[wi];
+			if(wi >= phrases[phrase].firstWord + phrases[phrase].wordCount) {
+				phrase++;
+				mora = 0;
+			}
 			// unknown words are spelled out, kanji without a reading stay silent
 			const std::string&    src = w.unknown ? text : w.pron;
 			const unsigned char*  s	  = (const unsigned char*)src.c_str() + (w.unknown ? w.begin : 0);
@@ -612,12 +621,22 @@ namespace SharpVox {
 			cps.insert(cps.end(), word.begin(), word.end());
 			boundary.resize(cps.size(), false);
 			boundary[start] = !w.AttachesLeft();
+
+			const auto& p = phrases[phrase];
+			for(uint32_t cp : word) {
+				if(JapaneseAccent::StartsMora(cp)) mora++;
+				bool high = p.accent == 1 ? mora == 1 : mora >= 2 && (p.accent == 0 || mora <= p.accent);
+				// a one mora phrase without a drop is high throughout
+				if(p.moras == 1) high = true;
+				highSpan.push_back(high ? (uint32_t)phrase + 1 : 0);
+			}
 		}
-		return CodepointsToPhonemes(cps, boundary);
+		return CodepointsToPhonemes(cps, boundary, highSpan);
 	}
 
 	std::vector<PhonemeToken> JapaneseParser::CodepointsToPhonemes(const std::vector<uint32_t>& cps,
-								       const std::vector<bool>&	    wordBoundary) {
+								       const std::vector<bool>&	    wordBoundary,
+								       const std::vector<uint32_t>& highSpan) {
 		std::vector<PhonemeToken> out;
 
 		bool	geminate	  = false;
@@ -628,6 +647,8 @@ namespace SharpVox {
 		bool	gemClosure	  = false;
 		uint8_t lastCons	  = 0xFF;
 		int16_t lastVowelPhon	  = -1;
+		uint32_t span		  = 0;
+		std::vector<std::pair<size_t, uint32_t>> highVowels;
 
 		// Intrinsic consonant duration (ms) within a 120ms mora budget.
 		auto ConsDurMs = [](uint8_t phon) -> int16_t {
@@ -668,6 +689,7 @@ namespace SharpVox {
 			tok.UserDur = std::max((int32_t)30, (int32_t)120 - consAccum);
 			consAccum   = 0;
 			if(firstSecondaryIdx == (size_t)-1) firstSecondaryIdx = out.size();
+			if(span != 0) highVowels.push_back({out.size(), span});
 			out.push_back(tok);
 			lastVowel     = phon;
 			lastVowelPhon = phon;
@@ -676,6 +698,7 @@ namespace SharpVox {
 		for(size_t ci = 0; ci < cps.size(); ci++) {
 			uint32_t cp = cps[ci];
 			if(cp == 0xFFFFFFFF) break;
+			span = ci < highSpan.size() ? highSpan[ci] : 0;
 
 			// Particle boundary, mark mora break for acoustic model.
 			if(wordBoundary[ci]) wordStart = true;
@@ -889,6 +912,11 @@ namespace SharpVox {
 			    kPrimaryStress;
 		}
 
+		// one accent command per phrase, from its first high vowel to its last
+		for(size_t i = 0; i < highVowels.size(); i++) {
+			if(i == 0 || highVowels[i - 1].second != highVowels[i].second) out[highVowels[i].first].Ctrl |= kPitchRise;
+			if(i + 1 == highVowels.size() || highVowels[i + 1].second != highVowels[i].second) out[highVowels[i].first].Ctrl |= kPitchFall;
+		}
 		return out;
 	}
 

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "AudioProcessor.h"
+#include "JapaneseAccent.h"
 #include "JapaneseTokenizer.h"
 
 namespace SharpVox {
@@ -33,7 +34,8 @@ namespace SharpVox {
 
 	    private:
 		static std::vector<PhonemeToken> CodepointsToPhonemes(const std::vector<uint32_t>& cps,
-								      const std::vector<bool>&	   wordBoundary);
+								      const std::vector<bool>&	   wordBoundary,
+								      const std::vector<uint32_t>& highSpan = std::vector<uint32_t>());
 	};
 
 } // namespace SharpVox
