@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../include/AudioProcessor.h"
+#include "../include/AssetArchive.h"
 #include "../include/LibraryData.h"
 #include "../include/Phonemizer.h"
 #include "../include/VoiceData.h"
@@ -16,8 +17,8 @@ int main(int argc, char* argv[]) {
 
 	VoiceData  voice = VoiceData::baseline_voice();
 	Phonemizer fe(
-	    LibraryData::dictionary,
-	    static_cast<size_t>(LibraryData::dictionarySize),
+	    AssetArchive::Find("english.dict").data,
+	    AssetArchive::Find("english.dict").size,
 	    [](const std::string& key, size_t& outSize) -> const uint8_t* {
 		    return LibraryData::FindSymbol(key.c_str(), outSize);
 	    });

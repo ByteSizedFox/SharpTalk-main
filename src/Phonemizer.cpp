@@ -1598,11 +1598,8 @@ namespace SharpVox {
 		ClausePunct,
 		SentPunct,
 		Space,
-		Hiragana
-#ifdef HAVE_MECAB
-		    ,
+		Hiragana,
 		Kanji
-#endif
 	};
 	struct Token {
 		TokKind	 kind;
@@ -1652,7 +1649,6 @@ namespace SharpVox {
 				  i + 2 < n) {
 				uint8_t b1 = (unsigned char)s[i + 1];
 				uint8_t b2 = (unsigned char)s[i + 2];
-#ifdef HAVE_MECAB
 				// CJK Unified Ideographs U+4E00-U+9FFF (E4-E9 xx xx)
 				auto isCJK = [](uint8_t t0, uint8_t) -> bool {
 					return t0 >= 0xE4 && t0 <= 0xE9;
@@ -1663,7 +1659,6 @@ namespace SharpVox {
 					if(t0 == 0xEF && t1 >= 0xA6 && t1 <= 0xAB) return true;
 					return false;
 				};
-#endif
 				if(b1 == 0x80 && b2 == 0x82) { // U+3002 = 。
 					out.push_back({TokKind::SentPunct, (uint32_t)i, 3});
 					i += 3;
@@ -1673,8 +1668,7 @@ namespace SharpVox {
 				} else if(b1 == 0x83 && b2 == 0xBB) { // U+30FB = ・
 					out.push_back({TokKind::ClausePunct, (uint32_t)i, 3});
 					i += 3;
-#ifdef HAVE_MECAB
-				} else if(isCJK(c, b1) || isSupCJK(c, b1, b2)) {
+				} else if(MeCabReader::IsAvailable() && (isCJK(c, b1) || isSupCJK(c, b1, b2))) {
 					// scan through contiguous Japanese characters (CJK, hiragana, katakana, LV mark)
 					// as one token, reading provider matches compound words across types
 					size_t start = i;
@@ -1693,7 +1687,6 @@ namespace SharpVox {
 						}
 					}
 					out.push_back({TokKind::Kanji, (uint32_t)start, (uint32_t)(i - start)});
-#endif
 				} else {
 					// Hiragana U+3040-U+309F or katakana U+30A0-U+30F6 or long vowel mark U+30FC
 					auto isHira = [](uint8_t t0, uint8_t t1, uint8_t t2) -> bool {
@@ -1916,7 +1909,6 @@ namespace SharpVox {
 			} else if(t.kind == TokKind::Hiragana) {
 				auto jptoks = JapaneseParser::SpanToPhonemes(normalized, t.pos, t.len);
 				tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
-#ifdef HAVE_MECAB
 			} else if(t.kind == TokKind::Kanji) {
 				std::string span     = normalized.substr(t.pos, t.len);
 				std::string readings = MeCabReader::ExtractReadings(span);
@@ -1924,7 +1916,6 @@ namespace SharpVox {
 					auto jptoks = JapaneseParser::SpanToPhonemes(readings, 0, readings.size());
 					tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
 				}
-#endif
 			} else if(t.kind == TokKind::ClausePunct) {
 				PhonemeToken tok;
 				tok.Phon = _SIL_;
@@ -2004,7 +1995,6 @@ namespace SharpVox {
 				} else if(t.kind == TokKind::Hiragana) {
 					auto jptoks = JapaneseParser::SpanToPhonemes(normalized, t.pos, t.len);
 					tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
-#ifdef HAVE_MECAB
 				} else if(t.kind == TokKind::Kanji) {
 					std::string span     = normalized.substr(t.pos, t.len);
 					std::string readings = MeCabReader::ExtractReadings(span);
@@ -2012,7 +2002,6 @@ namespace SharpVox {
 						auto jptoks = JapaneseParser::SpanToPhonemes(readings, 0, readings.size());
 						tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
 					}
-#endif
 				} else if(t.kind == TokKind::ClausePunct) {
 					PhonemeToken tok;
 					tok.Phon = _SIL_;

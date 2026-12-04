@@ -6,11 +6,8 @@ include(GNUInstallDirs)
 option(SHARPVOX_INSTALL "Generate install rules for sharpvox" ${PROJECT_IS_TOP_LEVEL})
 
 file(GLOB SOURCES src/*.cpp platform/lib/*.cpp)
-if(NOT HAVE_MECAB)
-	list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/MeCabReader.cpp")
-	list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/IpadicData.cpp")
-	list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/IpadicDict.cpp")
-endif()
+include(cmake/SharpVoxAssets.cmake)
+list(APPEND SOURCES ${SHARPVOX_ASSETS_SOURCE})
 
 add_library(sharpvox STATIC ${SOURCES})
 add_library(sharpvox::sharpvox ALIAS sharpvox)
@@ -21,10 +18,6 @@ target_include_directories(sharpvox PUBLIC
 	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/include>
 	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/sharpvox/platform/lib>
 )
-
-if(HAVE_MECAB)
-	target_compile_definitions(sharpvox PUBLIC HAVE_MECAB)
-endif()
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
 	target_link_libraries(sharpvox PUBLIC m)

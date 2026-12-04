@@ -1,16 +1,15 @@
 #include "../include/MeCabReader.h"
+#include "../include/AssetArchive.h"
 #include "../include/IpadicDict.h"
 
 namespace SharpVox {
 
 	static IpadicDict s_dict;
 
-	extern const uint8_t kIpadicData[];
-	extern const size_t  kIpadicDataSize;
-
 	bool MeCabReader::Init() {
 		Shutdown();
-		return s_dict.Load(kIpadicData, kIpadicDataSize);
+		Asset dict = AssetArchive::Find("ipadic.dict");
+		return dict.data != nullptr && s_dict.Load(dict.data, dict.size);
 	}
 
 	void MeCabReader::Shutdown() {

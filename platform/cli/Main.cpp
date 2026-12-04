@@ -14,11 +14,10 @@
 #endif
 #include <vector>
 
+#include "../../include/AssetArchive.h"
 #include "../../include/LibraryData.h"
 #include "../../include/TtsEngine.h"
-#ifdef HAVE_MECAB
 #include "../../include/MeCabReader.h"
-#endif
 #include "WavWriter.h"
 #ifdef HAVE_ALSA
 #include "AlsaPlayer.h"
@@ -357,15 +356,13 @@ int main(int argc, char* argv[]) {
     }
     voice.Rate = static_cast<int16_t>(rate);
 
-#ifdef HAVE_MECAB
     MeCabReader::Init();
-#endif
 
+    Asset dict = AssetArchive::Find("english.dict");
     TtsEngine* engine = nullptr;
     try {
         engine = new TtsEngine(voice,
-            LibraryData::dictionary,
-            static_cast<size_t>(LibraryData::dictionarySize),
+            dict.data, dict.size,
             [](const std::string& key, size_t& outSize) -> const uint8_t* {
                 return LibraryData::FindSymbol(key.c_str(), outSize);
             },

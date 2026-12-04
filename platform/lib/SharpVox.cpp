@@ -4,11 +4,10 @@
 #include <stdexcept>
 
 #include "../../include/TtsEngine.h"
+#include "../../include/AssetArchive.h"
 #include "../../include/LibraryData.h"
 #include "../../include/KlattschParser.h"
-#ifdef HAVE_MECAB
 #include "../../include/MeCabReader.h"
-#endif
 
 namespace SharpVox {
 
@@ -18,13 +17,14 @@ static std::function<const uint8_t*(const std::string&, size_t&)> MakeSymbolsLoo
     };
 }
 
+static TtsEngine MakeEngine(const VoiceData& voice, int32_t sampleRate) {
+    Asset dict = AssetArchive::Find("english.dict");
+    return TtsEngine(voice, dict.data, dict.size, MakeSymbolsLookup(), sampleRate);
+}
+
 SharpVoxSpeaker::SharpVoxSpeaker()
-    : _engine(BuildVoice(), LibraryData::dictionary,
-              static_cast<size_t>(LibraryData::dictionarySize),
-              MakeSymbolsLookup(), SampleRate) {
-#ifdef HAVE_MECAB
+    : _engine(MakeEngine(BuildVoice(), SampleRate)) {
     MeCabReader::Init();
-#endif
 }
 
 std::string SharpVoxSpeaker::PrepareText(const std::string& text) {
@@ -148,9 +148,7 @@ void SharpVoxSpeaker::SetVoice(VoiceData voice) {
 }
 
 void SharpVoxSpeaker::ApplyVoice() {
-    _engine = TtsEngine(BuildVoice(), LibraryData::dictionary,
-                        static_cast<size_t>(LibraryData::dictionarySize),
-                        MakeSymbolsLookup(), SampleRate);
+    _engine = MakeEngine(BuildVoice(), SampleRate);
 }
 
 void SharpVoxSpeaker::ApplyVoiceInPlace() {
@@ -306,9 +304,7 @@ VoiceData SharpVoxSpeaker::BuildVoice() {
 }
 
 void SharpVoxSpeaker::ApplyVoiceData(const VoiceData& v) {
-    _engine = TtsEngine(v, LibraryData::dictionary,
-                        static_cast<size_t>(LibraryData::dictionarySize),
-                        MakeSymbolsLookup(), SampleRate);
+    _engine = MakeEngine(v, SampleRate);
 }
 
 const char* SharpVoxSpeaker::PhonemeName(int16_t phoneme) {

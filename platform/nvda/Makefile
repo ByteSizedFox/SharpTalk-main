@@ -1,6 +1,6 @@
 CXX      ?= x86_64-w64-mingw32-g++
 CXXFLAGS := -std=c++11 -O2 -Wall -I../../include \
-            -DSHARPVOX_CAPI_EXPORTS -DHAVE_MECAB -MMD -MP
+            -DSHARPVOX_CAPI_EXPORTS -MMD -MP
 LDFLAGS  :=
 LDLIBS   := -lm -static
 
@@ -18,8 +18,8 @@ LIB_SRCS := \
     $(ROOT)/src/LetterToSoundFlite.cpp \
     $(ROOT)/src/LetterToSoundFliteModel.cpp \
     $(ROOT)/src/LetterToSoundNRL.cpp \
+    $(ROOT)/src/AssetArchive.cpp \
     $(ROOT)/src/DictionaryReader.cpp \
-    $(ROOT)/src/LibraryDataDictionary.cpp \
     $(ROOT)/src/LibraryDataSymbols.cpp \
     $(ROOT)/src/HeteronymResolver.cpp \
     $(ROOT)/src/TextCommands.cpp \
@@ -27,14 +27,16 @@ LIB_SRCS := \
     $(ROOT)/src/VoicePresets.cpp \
     $(ROOT)/src/JapaneseParser.cpp \
     $(ROOT)/src/MeCabReader.cpp \
-    $(ROOT)/src/IpadicDict.cpp \
-    $(ROOT)/src/IpadicData.cpp
+    $(ROOT)/src/IpadicDict.cpp
 
 WRAP_SRCS := \
     $(ROOT)/platform/lib/SharpVox.cpp
 
 ALL_SRCS := $(LIB_SRCS) $(WRAP_SRCS) sharpvox_capi.cpp
-OBJS     := $(addprefix $(BDIR)/, $(notdir $(ALL_SRCS:.cpp=.o)))
+OBJS     := $(addprefix $(BDIR)/, $(notdir $(ALL_SRCS:.cpp=.o))) $(BDIR)/assets.o
+
+ASSETS     ?= $(sort $(notdir $(wildcard $(ROOT)/data/assets/*)))
+ASSETS_TAR := $(BDIR)/assets.tar
 
 DLL := sharpvox.dll
 
@@ -57,6 +59,13 @@ $(BDIR)/%.o: $(ROOT)/platform/lib/%.cpp
 $(BDIR)/%.o: %.cpp
 	@mkdir -p $(BDIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(ASSETS_TAR): $(ROOT)/data/pack.py $(addprefix $(ROOT)/data/assets/,$(ASSETS))
+	@mkdir -p $(BDIR)
+	python3 $(ROOT)/data/pack.py $@ $(addprefix $(ROOT)/data/assets/,$(ASSETS))
+
+$(BDIR)/assets.o: $(ROOT)/data/assets.S $(ASSETS_TAR)
+	$(CXX) -DSHARPVOX_ASSETS_PATH='"$(abspath $(ASSETS_TAR))"' -c $< -o $@
 
 clean:
 	rm -rf $(BDIR) $(DLL)

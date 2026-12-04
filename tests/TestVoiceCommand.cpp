@@ -4,6 +4,7 @@
 #include <cassert>
 
 #include "../include/TtsEngine.h"
+#include "../include/AssetArchive.h"
 #include "../include/LibraryData.h"
 #include "../include/VoiceData.h"
 #include "../include/VoicePresets.h"
@@ -12,8 +13,8 @@ using namespace SharpVox;
 
 int main() {
 	TtsEngine engine(
-	    LibraryData::dictionary,
-	    static_cast<size_t>(LibraryData::dictionarySize),
+	    AssetArchive::Find("english.dict").data,
+	    AssetArchive::Find("english.dict").size,
 	    [](const std::string& key, size_t& outSize) -> const uint8_t* {
 		    return LibraryData::FindSymbol(key.c_str(), outSize);
 	    },

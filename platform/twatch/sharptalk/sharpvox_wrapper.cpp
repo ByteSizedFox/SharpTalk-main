@@ -1,5 +1,6 @@
 #include "sharpvox_wrapper.h"
 #include "TtsEngine.h"
+#include "AssetArchive.h"
 #include "LibraryData.h"
 #include "VoicePresets.h"
 #include <memory>
@@ -15,9 +16,9 @@ void sharpvox_init(void) {
         return SharpVox::LibraryData::FindSymbol(key.c_str(), sz);
     };
 
+    SharpVox::Asset dict = SharpVox::AssetArchive::Find("english.dict");
     s_engine = std::make_unique<SharpVox::TtsEngine>(
-        SharpVox::LibraryData::dictionary,
-        (size_t)SharpVox::LibraryData::dictionarySize,
+        dict.data, dict.size,
         symbolsTable,
         22050
     );

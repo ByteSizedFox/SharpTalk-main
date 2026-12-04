@@ -320,34 +320,6 @@ def parse_blob(blob):
     return entries
 
 
-CPP_HEADER = (
-    '#include "LibraryData.h"\n\n'
-    "namespace SharpVox {\n\n"
-    "const uint8_t LibraryData::dictionary[] =\n"
-    "{\n"
-)
-CPP_FOOTER = (
-    "};\n\n"
-    "const int32_t LibraryData::dictionarySize = sizeof(LibraryData::dictionary);\n\n"
-    "}  // namespace SharpVox\n"
-)
-
-
-def blob_to_cpp(blob):
-    lines = [CPP_HEADER, "// %d bytes\n" % len(blob)]
-    for i in range(0, len(blob), 16):
-        chunk = blob[i:i + 16]
-        lines.append(", ".join("0x%02X" % b for b in chunk) + ",\n")
-    lines.append(CPP_FOOTER)
-    return "".join(lines)
-
-
-def cpp_to_blob(text):
-    m = re.search(r"dictionary\[\]\s*=\s*\{(.*?)\};", text, re.S)
-    if not m:
-        raise ValueError("dictionary array not found")
-    return bytes(int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{2})", m.group(1)))
-
 def load_source(path):
     entries = []
     seen = set()
@@ -382,13 +354,12 @@ def load_source(path):
 
 entries = load_source("english.dict")
 blob = build_blob(entries)
-text = blob_to_cpp(blob)
 
-# Nothing is written unless the emitted bytes decode back to the source exactly
-if cpp_to_blob(text) != blob or parse_blob(blob) != sorted(entries):
+# Nothing is written unless the blob decodes back to the source exactly
+if parse_blob(blob) != sorted(entries):
     raise ValueError("blob does not decode to the source dictionary")
 
-with open("../src/LibraryDataDictionary.cpp", "w") as f:
-    f.write(text)
+with open("assets/english.dict", "wb") as f:
+    f.write(blob)
 
-print("compiled %d entries, %d byte blob into the C++" % (len(entries), len(blob)))
+print("compiled %d entries into a %d byte blob" % (len(entries), len(blob)))

@@ -8,7 +8,9 @@ UNAME := $(shell uname)
 CLI_CXXFLAGS := $(CXXFLAGS)
 CLI_LDLIBS   := $(LDLIBS)
 
-HAVE_MECAB ?= 1
+# Data files linked into the binary as one tar, override for constrained targets
+ASSETS ?= $(sort $(notdir $(wildcard data/assets/*)))
+ASSETS_TAR := build/assets.tar
 
 # Library sources (all files shared by both targets)
 LIB_SRCS := \
@@ -22,21 +24,21 @@ LIB_SRCS := \
     src/LetterToSoundFlite.cpp \
     src/LetterToSoundFliteModel.cpp \
     src/LetterToSoundNRL.cpp \
+    src/AssetArchive.cpp \
     src/DictionaryReader.cpp \
-    src/LibraryDataDictionary.cpp \
     src/LibraryDataSymbols.cpp \
     src/HeteronymResolver.cpp \
     src/TextCommands.cpp \
     src/KlattschParser.cpp \
     src/VoicePresets.cpp \
-    src/JapaneseParser.cpp
+    src/JapaneseParser.cpp \
+    src/MeCabReader.cpp \
+    src/IpadicDict.cpp
 
-ifeq ($(HAVE_MECAB),1)
-LIB_SRCS += src/MeCabReader.cpp src/IpadicDict.cpp src/IpadicData.cpp
-CXXFLAGS += -DHAVE_MECAB
-endif
+ASSETS_SRC := data/assets.S
+ASSETS_DEF := -DSHARPVOX_ASSETS_PATH='"$(abspath $(ASSETS_TAR))"'
 
-LIB_OBJS := $(LIB_SRCS:.cpp=.o)
+LIB_OBJS := $(LIB_SRCS:.cpp=.o) $(ASSETS_SRC:.S=.o)
 
 # CLI sources
 CLI_SRCS := \
@@ -73,7 +75,7 @@ WASM_SRCS := $(LIB_SRCS) \
 WASM_OUT  := platform/wasm/wwwroot/js/sharpvox.js
 
 EMCC      := em++
-EMCCFLAGS := -std=c++17 -O2 -Iinclude -DSHARPVOX_SAMPLED_GLOT -DHAVE_MECAB \
+EMCCFLAGS := -std=c++17 -O2 -Iinclude -DSHARPVOX_SAMPLED_GLOT \
     --bind \
     -fwasm-exceptions \
     -sALLOW_MEMORY_GROWTH=1 \
@@ -85,9 +87,11 @@ EMCCFLAGS := -std=c++17 -O2 -Iinclude -DSHARPVOX_SAMPLED_GLOT -DHAVE_MECAB \
     -sEXPORT_ES6=1 \
     -sENVIRONMENT=web
 
-.PHONY: all cli lib tests timing-probe wasm wasm-host clean
+.PHONY: FORCE all cli lib tests timing-probe wasm wasm-host clean
 
 all: cli lib
+
+FORCE:
 
 tests: $(TEST_BIN)
 
@@ -112,6 +116,17 @@ $(SHLIB): $(LIB_OBJS) $(SHLIB_OBJS)
 $(ARCHIVE): $(LIB_OBJS)
 	ar rcs $@ $^
 
+# The stamp rebuilds the tar when the ASSETS list changes
+build/assets.list: FORCE
+	@mkdir -p build
+	@echo '$(ASSETS)' | cmp -s - $@ || echo '$(ASSETS)' > $@
+
+$(ASSETS_TAR): build/assets.list data/pack.py $(addprefix data/assets/,$(ASSETS))
+	python3 data/pack.py $@ $(addprefix data/assets/,$(ASSETS))
+
+$(ASSETS_SRC:.S=.o): $(ASSETS_SRC) $(ASSETS_TAR)
+	$(CXX) $(CXXFLAGS) $(ASSETS_DEF) -c $< -o $@
+
 # CLI objects use CLI_CXXFLAGS (adds -DHAVE_ALSA on Linux)
 platform/cli/%.o: platform/cli/%.cpp
 	$(CXX) $(CLI_CXXFLAGS) -c $< -o $@
@@ -126,8 +141,8 @@ platform/lib/%.o: platform/lib/%.cpp
 
 -include $(LIB_OBJS:.o=.d) $(CLI_OBJS:.o=.d) $(SHLIB_OBJS:.o=.d)
 
-wasm:
-	$(EMCC) $(EMCCFLAGS) $(WASM_SRCS) \
+wasm: $(ASSETS_TAR)
+	$(EMCC) $(EMCCFLAGS) $(ASSETS_DEF) $(WASM_SRCS) $(ASSETS_SRC) \
 		-o $(WASM_OUT)
 
 wasm-host: wasm
@@ -138,4 +153,4 @@ clean:
 	rm -f $(LIB_OBJS:.o=.d) $(CLI_OBJS:.o=.d) $(SHLIB_OBJS:.o=.d)
 	rm -rf $(FP_BUILD_DIR)
 	rm -f $(WASM_OUT) platform/wasm/wwwroot/js/sharpvox.wasm
-	rm -f $(TIMING_PROBE_BIN)
+	rm -f $(TIMING_PROBE_BIN) $(ASSETS_TAR) build/assets.list

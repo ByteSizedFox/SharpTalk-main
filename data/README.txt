@@ -1,1 +1,2 @@
-you only need this folder if updating dictionary data, this script and dict file simply generate the code in the repo
+assets/ holds the data files linked into the engine, every build runs pack.py to pack them into one tar, and assets.S links it
+compile.py is only needed when updating the dictionary, it generates assets/english.dict from english.dict

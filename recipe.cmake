@@ -35,13 +35,6 @@ function(_recipe_SharpVoxTTS_source)
   _sharpvoxtts_short_ref("${REF}" SHORT_REF)
   cl_set_version("${SHORT_REF}")
 
-  cl_get_var("SharpVoxTTS_MECAB" WITH_MECAB ENV)
-  if(WITH_MECAB)
-    set(MECAB_VALUE "ON")
-  else()
-    set(MECAB_VALUE "OFF")
-  endif()
-
   if(NOT DEFINED CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD 11)
   endif()
@@ -49,7 +42,6 @@ function(_recipe_SharpVoxTTS_source)
   cl_import_source(
     NAME SharpVoxTTS
     URL https://github.com/dectalk/SharpVoxTTS/archive/${REF}.tar.gz
-    OPTIONS "HAVE_MECAB" "${MECAB_VALUE}"
   )
 
   if(TARGET sharpvox AND NOT TARGET SharpVoxTTS)

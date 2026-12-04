@@ -38,6 +38,9 @@ set(CMAKE_CXX_STANDARD 11)
 pico_sdk_init()
 
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+# English only, flash is limited
+set(SHARPVOX_ASSETS english.dict)
+include(${ROOT}/cmake/SharpVoxAssets.cmake)
 
 add_executable(sharptalk_demo
     main.cpp
@@ -54,7 +57,10 @@ add_executable(sharptalk_demo
     ${ROOT}/src/LetterToSoundFliteModel.cpp
     ${ROOT}/src/LetterToSoundNRL.cpp
     ${ROOT}/src/DictionaryReader.cpp
-    ${ROOT}/src/LibraryDataDictionary.cpp
+    ${ROOT}/src/AssetArchive.cpp
+    ${ROOT}/src/MeCabReader.cpp
+    ${ROOT}/src/IpadicDict.cpp
+    ${SHARPVOX_ASSETS_SOURCE}
     ${ROOT}/src/LibraryDataSymbols.cpp
     ${ROOT}/src/JapaneseParser.cpp
     ${ROOT}/src/HeteronymResolver.cpp
