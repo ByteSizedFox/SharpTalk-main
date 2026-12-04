@@ -7,7 +7,7 @@
 #include "../../include/AssetArchive.h"
 #include "../../include/LibraryData.h"
 #include "../../include/KlattschParser.h"
-#include "../../include/MeCabReader.h"
+#include "../../include/JapaneseTokenizer.h"
 
 namespace SharpVox {
 
@@ -24,7 +24,7 @@ static TtsEngine MakeEngine(const VoiceData& voice, int32_t sampleRate) {
 
 SharpVoxSpeaker::SharpVoxSpeaker()
     : _engine(MakeEngine(BuildVoice(), SampleRate)) {
-    MeCabReader::Init();
+    JapaneseTokenizer::Init();
 }
 
 std::string SharpVoxSpeaker::PrepareText(const std::string& text) {

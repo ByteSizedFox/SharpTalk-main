@@ -32,8 +32,8 @@ LIB_SRCS := \
     src/KlattschParser.cpp \
     src/VoicePresets.cpp \
     src/JapaneseParser.cpp \
-    src/MeCabReader.cpp \
-    src/IpadicDict.cpp
+    src/JapaneseTokenizer.cpp \
+    src/JapaneseDict.cpp
 
 ASSETS_SRC := data/assets.S
 ASSETS_DEF := -DSHARPVOX_ASSETS_PATH='"$(abspath $(ASSETS_TAR))"'

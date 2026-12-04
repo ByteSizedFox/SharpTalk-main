@@ -7,7 +7,7 @@
 #include "../include/LibraryData.h"
 #include "../include/TextCommands.h"
 #include "../include/JapaneseParser.h"
-#include "../include/MeCabReader.h"
+#include "../include/JapaneseTokenizer.h"
 #include <sstream>
 #include <algorithm>
 #include <cctype>
@@ -1598,14 +1598,23 @@ namespace SharpVox {
 		ClausePunct,
 		SentPunct,
 		Space,
-		Hiragana,
-		Kanji
+		Japanese
 	};
 	struct Token {
 		TokKind	 kind;
 		uint32_t pos;
 		uint32_t len;
 	};
+
+	static void AppendJapanese(std::vector<PhonemeToken>& tokens, const std::string& span) {
+		std::vector<PhonemeToken> jp;
+		if(JapaneseTokenizer::IsAvailable()) {
+			jp = JapaneseParser::WordsToPhonemes(span, JapaneseTokenizer::Tokenize(span));
+		} else {
+			jp = JapaneseParser::SpanToPhonemes(span, 0, span.size());
+		}
+		tokens.insert(tokens.end(), jp.begin(), jp.end());
+	}
 
 	static std::vector<Token> TokenizeText(const std::string& s) {
 		std::vector<Token> out;
@@ -1649,14 +1658,16 @@ namespace SharpVox {
 				  i + 2 < n) {
 				uint8_t b1 = (unsigned char)s[i + 1];
 				uint8_t b2 = (unsigned char)s[i + 2];
-				// CJK Unified Ideographs U+4E00-U+9FFF (E4-E9 xx xx)
-				auto isCJK = [](uint8_t t0, uint8_t) -> bool {
-					return t0 >= 0xE4 && t0 <= 0xE9;
-				};
-				// Supplementary CJK U+3400-U+4DBF (E3 84-85 xx) and U+F900-U+FAFF (EF A6-AB xx)
-				auto isSupCJK = [](uint8_t t0, uint8_t t1, uint8_t) -> bool {
-					if(t0 == 0xE3 && t1 >= 0x84 && t1 <= 0x85) return true;
-					if(t0 == 0xEF && t1 >= 0xA6 && t1 <= 0xAB) return true;
+				// kana, the long vowel mark and, with a dictionary, kanji
+				const bool kanji = JapaneseTokenizer::IsAvailable();
+				auto isJapanese = [kanji](uint8_t t0, uint8_t t1, uint8_t t2) -> bool {
+					if(t0 == 0xE3) {
+						if(t1 == 0x81 || t1 == 0x82) return true;		    // U+3040-U+30BF
+						if(t1 == 0x83) return t2 <= 0xB6 || t2 == 0xBC;		    // U+30C0-U+30F6, U+30FC
+						if(kanji && t1 == 0x80) return t2 >= 0x85 && t2 <= 0x87; // U+3005-U+3007
+						if(kanji && t1 >= 0x90) return true; // U+3400-U+3FFF
+					}
+					if(kanji && t0 >= 0xE4 && t0 <= 0xE9) return true; // U+4000-U+9FFF
 					return false;
 				};
 				if(b1 == 0x80 && b2 == 0x82) { // U+3002 = 。
@@ -1668,52 +1679,15 @@ namespace SharpVox {
 				} else if(b1 == 0x83 && b2 == 0xBB) { // U+30FB = ・
 					out.push_back({TokKind::ClausePunct, (uint32_t)i, 3});
 					i += 3;
-				} else if(MeCabReader::IsAvailable() && (isCJK(c, b1) || isSupCJK(c, b1, b2))) {
-					// scan through contiguous Japanese characters (CJK, hiragana, katakana, LV mark)
-					// as one token, reading provider matches compound words across types
+				} else if(isJapanese(c, b1, b2)) {
+					// one token per run, the tokenizer matches words across scripts
 					size_t start = i;
-					while(i + 2 < n) {
-						uint8_t t0	  = (unsigned char)s[i];
-						uint8_t t1	  = (unsigned char)s[i + 1];
-						uint8_t t2	  = (unsigned char)s[i + 2];
-						bool	jJapanese = (t0 == 0xE3);
-						bool	jCJK	  = isCJK(t0, t1);
-						bool	jSupCJK	  = isSupCJK(t0, t1, t2);
-						bool	jLVMark	  = (t0 == 0xE3 && t1 == 0x83 && t2 == 0xBC);
-						if(jJapanese || jCJK || jSupCJK || jLVMark) {
-							i += 3;
-						} else {
-							break;
-						}
+					while(i + 2 < n && isJapanese((unsigned char)s[i], (unsigned char)s[i + 1], (unsigned char)s[i + 2])) {
+						i += 3;
 					}
-					out.push_back({TokKind::Kanji, (uint32_t)start, (uint32_t)(i - start)});
+					out.push_back({TokKind::Japanese, (uint32_t)start, (uint32_t)(i - start)});
 				} else {
-					// Hiragana U+3040-U+309F or katakana U+30A0-U+30F6 or long vowel mark U+30FC
-					auto isHira = [](uint8_t t0, uint8_t t1, uint8_t t2) -> bool {
-						if(t0 != 0xE3) return false;
-						if(t1 == 0x81) return true;		  // U+3040-U+307F (hiragana)
-						if(t1 == 0x82) return true;		  // U+3080-U+30BF (hiragana + katakana)
-						if(t1 == 0x83 && t2 <= 0xB6) return true; // U+30C0-U+30F6 (katakana)
-						return false;
-					};
-					auto isLVMark = [](uint8_t t0, uint8_t t1, uint8_t t2) -> bool {
-						return t0 == 0xE3 && t1 == 0x83 && t2 == 0xBC;
-					};
-					if(isHira(c, b1, b2) || isLVMark(c, b1, b2)) {
-						size_t start = i;
-						while(i + 2 < n) {
-							uint8_t t0 = (unsigned char)s[i];
-							uint8_t t1 = (unsigned char)s[i + 1];
-							uint8_t t2 = (unsigned char)s[i + 2];
-							if(isHira(t0, t1, t2) || isLVMark(t0, t1, t2))
-								i += 3;
-							else
-								break;
-						}
-						out.push_back({TokKind::Hiragana, (uint32_t)start, (uint32_t)(i - start)});
-					} else {
-						++i;
-					}
+					++i;
 				}
 			} else {
 				++i;
@@ -1906,16 +1880,8 @@ namespace SharpVox {
 				AppendWordTokens(tokens, stream, isContent,
 						 IsPronounWord(wordLower), isLight);
 				wordIdx++;
-			} else if(t.kind == TokKind::Hiragana) {
-				auto jptoks = JapaneseParser::SpanToPhonemes(normalized, t.pos, t.len);
-				tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
-			} else if(t.kind == TokKind::Kanji) {
-				std::string span     = normalized.substr(t.pos, t.len);
-				std::string readings = MeCabReader::ExtractReadings(span);
-				if(!readings.empty()) {
-					auto jptoks = JapaneseParser::SpanToPhonemes(readings, 0, readings.size());
-					tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
-				}
+			} else if(t.kind == TokKind::Japanese) {
+				AppendJapanese(tokens, normalized.substr(t.pos, t.len));
 			} else if(t.kind == TokKind::ClausePunct) {
 				PhonemeToken tok;
 				tok.Phon = _SIL_;
@@ -1992,16 +1958,8 @@ namespace SharpVox {
 					AppendWordTokens(tokens, stream, isContent,
 							 IsPronounWord(wordLower), isLight);
 					wordIdx++;
-				} else if(t.kind == TokKind::Hiragana) {
-					auto jptoks = JapaneseParser::SpanToPhonemes(normalized, t.pos, t.len);
-					tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
-				} else if(t.kind == TokKind::Kanji) {
-					std::string span     = normalized.substr(t.pos, t.len);
-					std::string readings = MeCabReader::ExtractReadings(span);
-					if(!readings.empty()) {
-						auto jptoks = JapaneseParser::SpanToPhonemes(readings, 0, readings.size());
-						tokens.insert(tokens.end(), jptoks.begin(), jptoks.end());
-					}
+				} else if(t.kind == TokKind::Japanese) {
+					AppendJapanese(tokens, normalized.substr(t.pos, t.len));
 				} else if(t.kind == TokKind::ClausePunct) {
 					PhonemeToken tok;
 					tok.Phon = _SIL_;

@@ -17,7 +17,7 @@
 #include "../../include/AssetArchive.h"
 #include "../../include/LibraryData.h"
 #include "../../include/TtsEngine.h"
-#include "../../include/MeCabReader.h"
+#include "../../include/JapaneseTokenizer.h"
 #include "WavWriter.h"
 #ifdef HAVE_ALSA
 #include "AlsaPlayer.h"
@@ -356,7 +356,7 @@ int main(int argc, char* argv[]) {
     }
     voice.Rate = static_cast<int16_t>(rate);
 
-    MeCabReader::Init();
+    JapaneseTokenizer::Init();
 
     Asset dict = AssetArchive::Find("english.dict");
     TtsEngine* engine = nullptr;

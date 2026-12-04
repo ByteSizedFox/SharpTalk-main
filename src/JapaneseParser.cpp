@@ -567,8 +567,6 @@ namespace SharpVox {
 	std::vector<PhonemeToken> JapaneseParser::SpanToPhonemes(
 	    const std::string& text, size_t pos, size_t len,
 	    bool normalizeParticles) {
-		std::vector<PhonemeToken> out;
-
 		const unsigned char* s = (const unsigned char*)text.c_str() + pos;
 		size_t		     n = len;
 
@@ -590,6 +588,37 @@ namespace SharpVox {
 			NormalizeParticles(cps, particleBoundary);
 		}
 		NormalizeVowelLength(cps, particleBoundary);
+		return CodepointsToPhonemes(cps, particleBoundary);
+	}
+
+	std::vector<PhonemeToken> JapaneseParser::WordsToPhonemes(const std::string& text,
+								  const std::vector<JapaneseWord>& words) {
+		std::vector<uint32_t> cps;
+		std::vector<bool>     boundary;
+		for(const auto& w : words) {
+			// unknown words are spelled out, kanji without a reading stay silent
+			const std::string&    src = w.unknown ? text : w.pron;
+			const unsigned char*  s	  = (const unsigned char*)src.c_str() + (w.unknown ? w.begin : 0);
+			size_t		      n	  = w.unknown ? w.len : src.size();
+			std::vector<uint32_t> word;
+			for(size_t i = 0; i < n;) {
+				uint32_t cp = Utf8Decode(s, n, i);
+				if(cp >= 0x30A1 && cp <= 0x30F6) cp -= 0x60;
+				if(cp != 0xFFFFFFFF) word.push_back(cp);
+			}
+			if(word.empty()) continue;
+			if(w.unknown) NormalizeVowelLength(word, std::vector<bool>(word.size(), false));
+			size_t start = cps.size();
+			cps.insert(cps.end(), word.begin(), word.end());
+			boundary.resize(cps.size(), false);
+			boundary[start] = !w.AttachesLeft();
+		}
+		return CodepointsToPhonemes(cps, boundary);
+	}
+
+	std::vector<PhonemeToken> JapaneseParser::CodepointsToPhonemes(const std::vector<uint32_t>& cps,
+								       const std::vector<bool>&	    wordBoundary) {
+		std::vector<PhonemeToken> out;
 
 		bool	geminate	  = false;
 		bool	wordStart	  = true;
@@ -649,7 +678,7 @@ namespace SharpVox {
 			if(cp == 0xFFFFFFFF) break;
 
 			// Particle boundary, mark mora break for acoustic model.
-			if(particleBoundary[ci]) wordStart = true;
+			if(wordBoundary[ci]) wordStart = true;
 
 			// Space or ideographic space, word boundary.
 			if(cp == 0x0020 || cp == 0x3000) wordStart = true;

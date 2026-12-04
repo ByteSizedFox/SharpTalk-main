@@ -26,8 +26,8 @@ LIB_SRCS := \
     $(ROOT)/src/KlattschParser.cpp \
     $(ROOT)/src/VoicePresets.cpp \
     $(ROOT)/src/JapaneseParser.cpp \
-    $(ROOT)/src/MeCabReader.cpp \
-    $(ROOT)/src/IpadicDict.cpp
+    $(ROOT)/src/JapaneseTokenizer.cpp \
+    $(ROOT)/src/JapaneseDict.cpp
 
 WRAP_SRCS := \
     $(ROOT)/platform/lib/SharpVox.cpp

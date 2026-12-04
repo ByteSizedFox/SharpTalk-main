@@ -58,8 +58,8 @@ add_executable(sharptalk_demo
     ${ROOT}/src/LetterToSoundNRL.cpp
     ${ROOT}/src/DictionaryReader.cpp
     ${ROOT}/src/AssetArchive.cpp
-    ${ROOT}/src/MeCabReader.cpp
-    ${ROOT}/src/IpadicDict.cpp
+    ${ROOT}/src/JapaneseTokenizer.cpp
+    ${ROOT}/src/JapaneseDict.cpp
     ${SHARPVOX_ASSETS_SOURCE}
     ${ROOT}/src/LibraryDataSymbols.cpp
     ${ROOT}/src/JapaneseParser.cpp
