@@ -39,7 +39,7 @@ pico_sdk_init()
 
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 # English only, flash is limited
-set(SHARPVOX_ASSETS english.dict)
+set(SHARPVOX_ASSETS english.dict flite.lts)
 include(${ROOT}/cmake/SharpVoxAssets.cmake)
 
 add_executable(sharptalk_demo
@@ -54,7 +54,6 @@ add_executable(sharptalk_demo
     ${ROOT}/src/TtsEngine.cpp
     ${ROOT}/src/Phonemizer.cpp
     ${ROOT}/src/LetterToSoundFlite.cpp
-    ${ROOT}/src/LetterToSoundFliteModel.cpp
     ${ROOT}/src/LetterToSoundNRL.cpp
     ${ROOT}/src/DictionaryReader.cpp
     ${ROOT}/src/AssetArchive.cpp

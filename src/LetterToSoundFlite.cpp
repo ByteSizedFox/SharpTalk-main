@@ -13,10 +13,11 @@
 //  are replaced by std::string / std::vector; the model is read with portable
 //  little-endian byte accesses instead of a struct memmove plus the
 //  CST_BIG_ENDIAN byte swap; and the emitted phone symbols are mapped to this
-//  project's PhonemeDefs ids (with a stress vector) instead of ARPAbet strings.
+//  project's PhonemeDefs ids (with a stress vector) instead of ARPAbet strings,
+//  and the tables are read from the flite.lts asset instead of compiled in.
 
 #include "../include/LetterToSoundFlite.h"
-#include "../include/LetterToSoundFliteModel.h"
+#include "../include/AssetArchive.h"
 #include "../include/PhonemeDefs.h"
 
 #include <cstring>
@@ -25,41 +26,69 @@
 
 namespace SharpVox {
 
-	// Default state of the runtime rollback lever. The model is compiled in by
-	// default; SHARPVOX_DISABLE_FLITE_LTS opts out at compile time.
-#if !defined(SHARPVOX_DISABLE_FLITE_LTS)
+	// Runtime rollback lever
 	static bool s_fliteEnabled = true;
-#else
-	static bool s_fliteEnabled = false;
-#endif
-
-#if !defined(SHARPVOX_DISABLE_FLITE_LTS)
 
 	namespace {
-
-		using FliteModel::CmuLtsLetterIndex;
-		using FliteModel::CmuLtsModel;
-		using FliteModel::CmuLtsPhoneTable;
 
 		// Tree geometry, matching flite's cmu_lts_rules init in lang/cmulex/cmu_lex.c.
 		constexpr int	  kContextWindowSize = 4;
 		constexpr int	  kStateBytes	     = 6;   // 2 value bytes + two 2-byte addresses
 		constexpr uint8_t kEndOfRule	     = 255; // CST_LTS_EOR
+		constexpr size_t  kLetterCount	     = 27;  // a-z and a sentinel
+		constexpr size_t  kHeaderBytes	     = 4 + kLetterCount * 2;
+
+		// flite.lts: "FLT1", 27 little-endian u16 first states per letter, NUL-terminated
+		// phone names ended by an empty name, then the tree states to the end
+		struct Model {
+			const uint8_t*		 letters    = nullptr;
+			const uint8_t*		 states	    = nullptr;
+			size_t			 stateCount = 0;
+			std::vector<const char*> phones;
+		};
+
+		Model LoadModel() {
+			Model model;
+			Asset asset = AssetArchive::Find("flite.lts");
+			if(asset.data == nullptr || asset.size < kHeaderBytes || std::memcmp(asset.data, "FLT1", 4) != 0) {
+				return model;
+			}
+			size_t pos = kHeaderBytes;
+			while(pos < asset.size && asset.data[pos] != 0) {
+				const void* end = std::memchr(asset.data + pos, 0, asset.size - pos);
+				if(end == nullptr) return Model();
+				model.phones.push_back((const char*)asset.data + pos);
+				pos = (size_t)((const uint8_t*)end - asset.data) + 1;
+			}
+			if(pos >= asset.size) return Model();
+			model.letters	 = asset.data + 4;
+			model.states	 = asset.data + pos + 1;
+			model.stateCount = (asset.size - pos - 1) / kStateBytes;
+			return model;
+		}
+
+		// A build without the asset falls back to the NRL rules
+		const Model& GetModel() {
+			static const Model model = LoadModel();
+			return model;
+		}
 
 		// Walk the decision tree from `start`, following the true/false branch at
 		// each state on the context value for that feature index, and return the
-		// phone-table index stored at the leaf.
-		int ApplyModel(const uint8_t* vals, unsigned int start) {
+		// phone-table index stored at the leaf, or -1 on a malformed model.
+		int ApplyModel(const Model& model, const uint8_t* vals, unsigned int start) {
 			unsigned int addr = start;
-			for(;;) {
-				const uint8_t* st = CmuLtsModel + addr * kStateBytes;
+			for(size_t steps = 0; steps < model.stateCount && addr < model.stateCount; steps++) {
+				const uint8_t* st = model.states + addr * kStateBytes;
 				if(st[0] == kEndOfRule) {
-					return st[1];
+					return st[1] < model.phones.size() ? st[1] : -1;
 				}
+				if(st[0] > kContextWindowSize * 2) return -1;
 				uint16_t qtrue	= (uint16_t)(st[2] | (st[3] << 8));
 				uint16_t qfalse = (uint16_t)(st[4] | (st[5] << 8));
 				addr		= (vals[st[0]] == st[1]) ? qtrue : qfalse;
 			}
+			return -1;
 		}
 
 		// Maps a flite base phone symbol (no stress digit) to a PhonemeDefs id.
@@ -178,7 +207,8 @@ namespace SharpVox {
 		phons.clear();
 		stress.clear();
 
-		if(!s_fliteEnabled) {
+		const Model& model = GetModel();
+		if(!s_fliteEnabled || model.stateCount == 0) {
 			return false;
 		}
 
@@ -216,8 +246,10 @@ namespace SharpVox {
 			}
 			vals[cw * 2] = 0;
 
-			int	    phone  = ApplyModel(vals, CmuLtsLetterIndex[index]);
-			const char* symbol = CmuLtsPhoneTable[phone];
+			unsigned int start = (unsigned int)(model.letters[index * 2] | (model.letters[index * 2 + 1] << 8));
+			int	     phone = ApplyModel(model, vals, start);
+			if(phone < 0) return false;
+			const char* symbol = model.phones[(size_t)phone];
 			if(strcmp(symbol, "epsilon") == 0) {
 				continue;
 			}
@@ -239,25 +271,8 @@ namespace SharpVox {
 		return !phons.empty();
 	}
 
-#else // SHARPVOX_DISABLE_FLITE_LTS
-
-	bool LetterToSoundFlite::Convert(const std::string&    word,
-					 std::vector<uint8_t>& phons,
-					 std::vector<uint8_t>& stress) {
-		(void)word;
-		phons.clear();
-		stress.clear();
-		return false;
-	}
-
-#endif // !SHARPVOX_DISABLE_FLITE_LTS
-
 	void LetterToSoundFlite::SetEnabled(bool enabled) {
-#if !defined(SHARPVOX_DISABLE_FLITE_LTS)
 		s_fliteEnabled = enabled;
-#else
-		(void)enabled;
-#endif
 	}
 
 	bool LetterToSoundFlite::Enabled() {

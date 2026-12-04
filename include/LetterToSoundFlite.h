@@ -19,12 +19,8 @@ namespace SharpVox {
 	//
 	// Pipeline position: dictionary lookup -> this model (primary fallback) ->
 	// LetterToSoundNRL (secondary fallback, NRL Report 7948 rules). The NRL
-	// rules run only when this path is compiled out, disabled, or emits nothing.
-	//
-	// The implementation is compiled in by default; defining
-	// SHARPVOX_DISABLE_FLITE_LTS makes Convert() return false so the NRL path
-	// handles every dictionary miss. SetEnabled() is a runtime rollback lever
-	// on top of that.
+	// rules run only when this path is disabled, emits nothing, or the build
+	// leaves the flite.lts asset out. SetEnabled() is a runtime rollback lever.
 	class LetterToSoundFlite {
 	    public:
 		// Convert a word to a PhonemeDefs id sequence.
@@ -38,7 +34,7 @@ namespace SharpVox {
 		//          compact CMU model carries no secondary-stress symbol, so this
 		//          path never produces secondary stress.
 		//
-		// Returns false when the model is compiled out or disabled, or when the
+		// Returns false when the model asset is missing or disabled, or when the
 		// word yields no phone; the caller should then try the NRL fallback.
 		static bool Convert(const std::string&	  word,
 				    std::vector<uint8_t>& phons,

@@ -22,7 +22,6 @@ LIB_SRCS := \
     src/TtsEngine.cpp \
     src/Phonemizer.cpp \
     src/LetterToSoundFlite.cpp \
-    src/LetterToSoundFliteModel.cpp \
     src/LetterToSoundNRL.cpp \
     src/AssetArchive.cpp \
     src/DictionaryReader.cpp \

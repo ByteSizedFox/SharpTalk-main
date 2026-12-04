@@ -6,23 +6,23 @@ below are reproduced as required by their licenses.
 ## CMU flite (festvox/flite)
 
 The letter-to-sound fallback in `src/LetterToSoundFlite.cpp`,
-`src/LetterToSoundFliteModel.cpp`, `include/LetterToSoundFlite.h` and
-`include/LetterToSoundFliteModel.h` is adapted from the CMU flite speech
+`include/LetterToSoundFlite.h` and `data/assets/flite.lts` is adapted from the CMU flite speech
 synthesis system (https://github.com/festvox/flite, tag `v2.2`). Specifically:
 
 - `src/lexicon/cst_lts.c` and `include/cst_lts.h` — the decision-tree
   tree-walking engine (`LetterToSoundFlite.cpp`).
 - `lang/cmulex/cmu_lts_model.c` and `lang/cmulex/cmu_lts_model.h` — the compiled
-  decision-tree states (`LetterToSoundFliteModel.cpp`).
+  decision-tree states (`flite.lts`).
 - `lang/cmulex/cmu_lts_rules.c` — the phone table and per-letter state index
-  (`LetterToSoundFliteModel.cpp`).
+  (`flite.lts`).
 
 These files were ported to C++: flite's `cst_val` linked-list output and its
 `cst_alloc` / `cst_sprintf` / `cst_streq` / `cons_val` utility layer were
 replaced by the standard library, the model is read with portable little-endian
 byte accesses instead of a struct `memmove` plus an endianness swap, and the
 emitted phone symbols are mapped to this project's `PhonemeDefs` phoneme ids
-instead of ARPAbet strings. The numeric model tables are unchanged.
+instead of ARPAbet strings. The numeric model tables are unchanged, stored as
+a binary asset instead of C source.
 
 The CMU flite sources used here carry the following notice:
 
