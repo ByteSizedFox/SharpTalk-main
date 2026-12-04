@@ -84,6 +84,24 @@ namespace SharpVox {
 	constexpr int16_t _Exclam_   = 70;
 	constexpr int16_t _Tilde_    = 71;
 	constexpr int16_t _Ellipsis_ = 72;
+	// brazilian Portuguese phonemes: block 94-110 (local indices 0-16 = PT_AA..PT_WN)
+	constexpr int16_t _PT_AA_  = 94;
+	constexpr int16_t _PT_EY_  = 95;
+	constexpr int16_t _PT_EH_  = 96;
+	constexpr int16_t _PT_IY_  = 97;
+	constexpr int16_t _PT_OW_  = 98;
+	constexpr int16_t _PT_AO_  = 99;
+	constexpr int16_t _PT_UW_  = 100;
+	constexpr int16_t _PT_AX_  = 101;
+	constexpr int16_t _PT_IH_  = 102;
+	constexpr int16_t _PT_UH_  = 103;
+	constexpr int16_t _PT_AXN_ = 104;
+	constexpr int16_t _PT_EYN_ = 105;
+	constexpr int16_t _PT_IYN_ = 106;
+	constexpr int16_t _PT_OWN_ = 107;
+	constexpr int16_t _PT_UWN_ = 108;
+	constexpr int16_t _PT_YN_  = 109;
+	constexpr int16_t _PT_WN_  = 110;
 
 	// Phoneme stream opcodes, byte-typed, shared by all files that build phoneme arrays
 	constexpr uint8_t kOpStress1	= 56;
@@ -172,6 +190,7 @@ namespace SharpVox {
 	constexpr uint32_t kHasReleaseF	 = 1u << 23;
 	constexpr uint32_t kAffricateF	 = 1u << 24;
 	constexpr uint32_t kLiqGlide2F	 = 1u << 25;
+	constexpr uint32_t kNasalVowelF	 = 1u << 26; // vowel or glide with the velum lowered
 	constexpr uint32_t kFric	 = 1u << 27;
 
 	// Pitch buffer event flags

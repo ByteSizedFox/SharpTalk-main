@@ -34,18 +34,20 @@ namespace SharpVox {
 		static constexpr int32_t kTerminatorType = 5;
 
 		// Language identifiers
-		static constexpr int32_t kLangEnglish  = 0;
-		static constexpr int32_t kLangJapanese = 1;
-		static constexpr int32_t kLangSpanish  = 2; // reserved
-		static constexpr int32_t kLangFrench   = 3; // reserved
+		static constexpr int32_t kLangEnglish	 = 0;
+		static constexpr int32_t kLangJapanese	 = 1;
+		static constexpr int32_t kLangPortuguese = 2;
 
 		// Phoneme block layout
-		static constexpr int32_t kEnglishBase	    = 0;
-		static constexpr int32_t kEnglishCoreSize   = 62; // 0-61 active
-		static constexpr int32_t kEnglishBlockSize  = 62; // exactly 62 English phonemes
-		static constexpr int32_t kJapaneseBase	    = 62;
-		static constexpr int32_t kJapaneseCoreSize  = 5;  // JP_A..JP_O
-		static constexpr int32_t kJapaneseBlockSize = 32; // 62-93 with spare
+		static constexpr int32_t kEnglishBase	      = 0;
+		static constexpr int32_t kEnglishCoreSize     = 62; // 0-61 active
+		static constexpr int32_t kEnglishBlockSize    = 62; // exactly 62 English phonemes
+		static constexpr int32_t kJapaneseBase	      = 62;
+		static constexpr int32_t kJapaneseCoreSize    = 5;  // JP_A..JP_O
+		static constexpr int32_t kJapaneseBlockSize   = 32; // 62-93 with spare
+		static constexpr int32_t kPortugueseBase      = 94;
+		static constexpr int32_t kPortugueseCoreSize  = 17; // PT_AA..PT_WN
+		static constexpr int32_t kPortugueseBlockSize = 17; // 94-110
 
 		static int32_t PhonemeLanguage(int32_t id);
 		static int32_t PhonemeLocalIndex(int32_t id);
@@ -76,35 +78,45 @@ namespace SharpVox {
 
 		// Packed phoneme feature flags indexed by phoneme ID.
 		// 62 entries (0-61 English); see PhonemeDefs.h kVowelF etc. for flag layout.
-		static constexpr int32_t PhonemeFeatureFlagsLength	   = 62;
-		static constexpr int32_t JapanesePhonemeFeatureFlagsLength = 5;
+		static constexpr int32_t PhonemeFeatureFlagsLength	     = 62;
+		static constexpr int32_t JapanesePhonemeFeatureFlagsLength   = 5;
+		static constexpr int32_t PortuguesePhonemeFeatureFlagsLength = 17;
 		static const uint32_t	 PhonemeFeatureFlags[];
 		static const uint32_t	 JapanesePhonemeFeatureFlags[];
+		static const uint32_t	 PortuguesePhonemeFeatureFlags[];
 
 		// MinimumDurationTable[phon] = min duration in ms
-		static constexpr int32_t MinimumDurationTableLength	    = 62;
-		static constexpr int32_t JapaneseMinimumDurationTableLength = 5;
+		static constexpr int32_t MinimumDurationTableLength	      = 62;
+		static constexpr int32_t JapaneseMinimumDurationTableLength   = 5;
+		static constexpr int32_t PortugueseMinimumDurationTableLength = 17;
 		static const int16_t	 MinimumDurationTable[];
 		static const int16_t	 JapaneseMinimumDurationTable[];
+		static const int16_t	 PortugueseMinimumDurationTable[];
 
 		// MaximumDurationTable[phon] = max duration in ms
-		static constexpr int32_t MaximumDurationTableLength	    = 62;
-		static constexpr int32_t JapaneseMaximumDurationTableLength = 5;
+		static constexpr int32_t MaximumDurationTableLength	      = 62;
+		static constexpr int32_t JapaneseMaximumDurationTableLength   = 5;
+		static constexpr int32_t PortugueseMaximumDurationTableLength = 17;
 		static const int16_t	 MaximumDurationTable[];
 		static const int16_t	 JapaneseMaximumDurationTable[];
+		static const int16_t	 PortugueseMaximumDurationTable[];
 
 		static constexpr int32_t BoundaryDurationTableLength	     = 21;
 		static constexpr int32_t ForwardRankTableLength		     = 62;
 		static constexpr int32_t JapaneseForwardRankTableLength	     = 5;
+		static constexpr int32_t PortugueseForwardRankTableLength    = 17;
 		static constexpr int32_t BackwardRankTableLength	     = 62;
 		static constexpr int32_t JapaneseBackwardRankTableLength     = 5;
+		static constexpr int32_t PortugueseBackwardRankTableLength   = 17;
 		static constexpr int32_t DefaultTargetFrequenciesTableLength = 6;
 		static constexpr int32_t BurstDurationTableLength	     = 62;
 		static const int16_t	 BoundaryDurationTable[];
 		static const int16_t	 ForwardRankTable[];
 		static const int16_t	 JapaneseForwardRankTable[];
+		static const int16_t	 PortugueseForwardRankTable[];
 		static const int16_t	 BackwardRankTable[];
 		static const int16_t	 JapaneseBackwardRankTable[];
+		static const int16_t	 PortugueseBackwardRankTable[];
 		static const int16_t	 DefaultTargetFrequenciesTable[];
 		static const int16_t	 BurstDurationTable[];
 
@@ -123,73 +135,103 @@ namespace SharpVox {
 		static constexpr double kVowelDurationBase = 4.2861; // log ms
 		static constexpr double kConsonantDurationBase = 4.1048;
 
-		static constexpr int32_t PhonemePitchTableLength	 = 62;
-		static constexpr int32_t JapanesePhonemePitchTableLength = 5;
+		static constexpr int32_t PhonemePitchTableLength	   = 62;
+		static constexpr int32_t JapanesePhonemePitchTableLength   = 5;
+		static constexpr int32_t PortuguesePhonemePitchTableLength = 17;
 		static const int16_t	 PhonemePitchTable[];
 		static const int16_t	 JapanesePhonemePitchTable[];
+		static const int16_t	 PortuguesePhonemePitchTable[];
 
-		static constexpr int32_t NoiseIndexTableLength				 = 62;
-		static constexpr int32_t MaleFormant1FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleFormant1FrequencyTableLength	 = 5;
-		static constexpr int32_t MaleFormant2FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleFormant2FrequencyTableLength	 = 5;
-		static constexpr int32_t MaleFormant3FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleFormant3FrequencyTableLength	 = 5;
-		static constexpr int32_t MaleBandwidth1FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleBandwidth1FrequencyTableLength	 = 5;
-		static constexpr int32_t MaleBandwidth2FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleBandwidth2FrequencyTableLength	 = 5;
-		static constexpr int32_t MaleBandwidth3FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleBandwidth3FrequencyTableLength	 = 5;
-		static constexpr int32_t MaleAmplitudeVoicingVolumeTableLength		 = 62;
-		static constexpr int32_t JapaneseMaleAmplitudeVoicingVolumeTableLength	 = 5;
-		static constexpr int32_t FemaleFormant1FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseFemaleFormant1FrequencyTableLength	 = 5;
-		static constexpr int32_t FemaleFormant2FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseFemaleFormant2FrequencyTableLength	 = 5;
-		static constexpr int32_t FemaleFormant3FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseFemaleFormant3FrequencyTableLength	 = 5;
-		static constexpr int32_t FemaleBandwidth1FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseFemaleBandwidth1FrequencyTableLength	 = 5;
-		static constexpr int32_t FemaleBandwidth2FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseFemaleBandwidth2FrequencyTableLength	 = 5;
-		static constexpr int32_t FemaleBandwidth3FrequencyTableLength		 = 62;
-		static constexpr int32_t JapaneseFemaleBandwidth3FrequencyTableLength	 = 5;
-		static constexpr int32_t FemaleAmplitudeVoicingVolumeTableLength	 = 62;
-		static constexpr int32_t JapaneseFemaleAmplitudeVoicingVolumeTableLength = 5;
-		static constexpr int32_t LogarithmicToLinearTableLength			 = 32;
-		static constexpr int32_t LogarithmBase2TableLength			 = 512;
+		static constexpr int32_t NoiseIndexTableLength				   = 62;
+		static constexpr int32_t MaleFormant1FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleFormant1FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleFormant1FrequencyTableLength	   = 17;
+		static constexpr int32_t MaleFormant2FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleFormant2FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleFormant2FrequencyTableLength	   = 17;
+		static constexpr int32_t MaleFormant3FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleFormant3FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleFormant3FrequencyTableLength	   = 17;
+		static constexpr int32_t MaleBandwidth1FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleBandwidth1FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleBandwidth1FrequencyTableLength	   = 17;
+		static constexpr int32_t MaleBandwidth2FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleBandwidth2FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleBandwidth2FrequencyTableLength	   = 17;
+		static constexpr int32_t MaleBandwidth3FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleBandwidth3FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleBandwidth3FrequencyTableLength	   = 17;
+		static constexpr int32_t MaleAmplitudeVoicingVolumeTableLength		   = 62;
+		static constexpr int32_t JapaneseMaleAmplitudeVoicingVolumeTableLength	   = 5;
+		static constexpr int32_t PortugueseMaleAmplitudeVoicingVolumeTableLength   = 17;
+		static constexpr int32_t FemaleFormant1FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseFemaleFormant1FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseFemaleFormant1FrequencyTableLength	   = 17;
+		static constexpr int32_t FemaleFormant2FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseFemaleFormant2FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseFemaleFormant2FrequencyTableLength	   = 17;
+		static constexpr int32_t FemaleFormant3FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseFemaleFormant3FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseFemaleFormant3FrequencyTableLength	   = 17;
+		static constexpr int32_t FemaleBandwidth1FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseFemaleBandwidth1FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseFemaleBandwidth1FrequencyTableLength	   = 17;
+		static constexpr int32_t FemaleBandwidth2FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseFemaleBandwidth2FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseFemaleBandwidth2FrequencyTableLength	   = 17;
+		static constexpr int32_t FemaleBandwidth3FrequencyTableLength		   = 62;
+		static constexpr int32_t JapaneseFemaleBandwidth3FrequencyTableLength	   = 5;
+		static constexpr int32_t PortugueseFemaleBandwidth3FrequencyTableLength	   = 17;
+		static constexpr int32_t FemaleAmplitudeVoicingVolumeTableLength	   = 62;
+		static constexpr int32_t JapaneseFemaleAmplitudeVoicingVolumeTableLength   = 5;
+		static constexpr int32_t PortugueseFemaleAmplitudeVoicingVolumeTableLength = 17;
+		static constexpr int32_t LogarithmicToLinearTableLength			   = 32;
+		static constexpr int32_t LogarithmBase2TableLength			   = 512;
 		// Maps each of the 15 control block indices (kF1..kAB) to its type.
 		static constexpr int32_t ControlBlockTypeTableLength = 15;
 		static const int16_t	 NoiseIndexTable[];
 		static const int16_t	 MaleFormant1FrequencyTable[];
 		static const int16_t	 JapaneseMaleFormant1FrequencyTable[];
+		static const int16_t	 PortugueseMaleFormant1FrequencyTable[];
 		static const int16_t	 MaleFormant2FrequencyTable[];
 		static const int16_t	 JapaneseMaleFormant2FrequencyTable[];
+		static const int16_t	 PortugueseMaleFormant2FrequencyTable[];
 		static const int16_t	 MaleFormant3FrequencyTable[];
 		static const int16_t	 JapaneseMaleFormant3FrequencyTable[];
+		static const int16_t	 PortugueseMaleFormant3FrequencyTable[];
 		static const int16_t	 MaleBandwidth1FrequencyTable[];
 		static const int16_t	 JapaneseMaleBandwidth1FrequencyTable[];
+		static const int16_t	 PortugueseMaleBandwidth1FrequencyTable[];
 		static const int16_t	 MaleBandwidth2FrequencyTable[];
 		static const int16_t	 JapaneseMaleBandwidth2FrequencyTable[];
+		static const int16_t	 PortugueseMaleBandwidth2FrequencyTable[];
 		static const int16_t	 MaleBandwidth3FrequencyTable[];
 		static const int16_t	 JapaneseMaleBandwidth3FrequencyTable[];
+		static const int16_t	 PortugueseMaleBandwidth3FrequencyTable[];
 		static const int16_t	 MaleAmplitudeVoicingVolumeTable[];
 		static const int16_t	 JapaneseMaleAmplitudeVoicingVolumeTable[];
+		static const int16_t	 PortugueseMaleAmplitudeVoicingVolumeTable[];
 		static const int16_t	 FemaleFormant1FrequencyTable[];
 		static const int16_t	 JapaneseFemaleFormant1FrequencyTable[];
+		static const int16_t	 PortugueseFemaleFormant1FrequencyTable[];
 		static const int16_t	 FemaleFormant2FrequencyTable[];
 		static const int16_t	 JapaneseFemaleFormant2FrequencyTable[];
+		static const int16_t	 PortugueseFemaleFormant2FrequencyTable[];
 		static const int16_t	 FemaleFormant3FrequencyTable[];
 		static const int16_t	 JapaneseFemaleFormant3FrequencyTable[];
+		static const int16_t	 PortugueseFemaleFormant3FrequencyTable[];
 		static const int16_t	 FemaleBandwidth1FrequencyTable[];
 		static const int16_t	 JapaneseFemaleBandwidth1FrequencyTable[];
+		static const int16_t	 PortugueseFemaleBandwidth1FrequencyTable[];
 		static const int16_t	 FemaleBandwidth2FrequencyTable[];
 		static const int16_t	 JapaneseFemaleBandwidth2FrequencyTable[];
+		static const int16_t	 PortugueseFemaleBandwidth2FrequencyTable[];
 		static const int16_t	 FemaleBandwidth3FrequencyTable[];
 		static const int16_t	 JapaneseFemaleBandwidth3FrequencyTable[];
+		static const int16_t	 PortugueseFemaleBandwidth3FrequencyTable[];
 		static const int16_t	 FemaleAmplitudeVoicingVolumeTable[];
 		static const int16_t	 JapaneseFemaleAmplitudeVoicingVolumeTable[];
+		static const int16_t	 PortugueseFemaleAmplitudeVoicingVolumeTable[];
 		static const int16_t	 LogarithmicToLinearTable[];
 		static const int16_t	 LogarithmBase2Table[];
 		static const int16_t	 ControlBlockTypeTable[];

@@ -278,6 +278,26 @@ namespace SharpVox {
 		61u,
 		61u,
 	};
+	const uint32_t Tables::PortuguesePhonemeFeatureFlags[] =
+	    {
+		61u,
+		61u,
+		61u,
+		61u,
+		61u,
+		61u,
+		61u,
+		61u,
+		2097213u,
+		61u,
+		67108925u,
+		67108925u,
+		67108925u,
+		67108925u,
+		67108925u,
+		67895734u,
+		100663734u,
+	};
 
 	// MinimumDurationTable[phon] = min duration in ms
 	const int16_t Tables::MinimumDurationTable[] =
@@ -353,6 +373,26 @@ namespace SharpVox {
 		60,
 		80,
 	};
+	const int16_t Tables::PortugueseMinimumDurationTable[] =
+	    {
+		80,
+		60,
+		60,
+		60,
+		80,
+		80,
+		60,
+		60,
+		60,
+		50,
+		80,
+		60,
+		60,
+		80,
+		60,
+		30,
+		15,
+	};
 
 	// MaximumDurationTable[phon] = max duration in ms
 	const int16_t Tables::MaximumDurationTable[] =
@@ -427,6 +467,26 @@ namespace SharpVox {
 		200,
 		160,
 		220,
+	};
+	const int16_t Tables::PortugueseMaximumDurationTable[] =
+	    {
+		240,
+		160,
+		160,
+		170,
+		220,
+		220,
+		200,
+		110,
+		90,
+		100,
+		240,
+		160,
+		170,
+		220,
+		200,
+		70,
+		70,
 	};
 
 	const int16_t Tables::BoundaryDurationTable[] =
@@ -527,6 +587,26 @@ namespace SharpVox {
 		0,
 		2,
 	};
+	const int16_t Tables::PortugueseForwardRankTable[] =
+	    {
+		1,
+		0,
+		0,
+		0,
+		2,
+		2,
+		2,
+		1,
+		0,
+		2,
+		1,
+		0,
+		0,
+		2,
+		2,
+		0,
+		3,
+	};
 
 	const int16_t Tables::BackwardRankTable[] =
 	    {
@@ -597,6 +677,26 @@ namespace SharpVox {
 	    {
 		1,
 		0,
+		2,
+		0,
+		3,
+	};
+	const int16_t Tables::PortugueseBackwardRankTable[] =
+	    {
+		1,
+		0,
+		0,
+		0,
+		3,
+		3,
+		2,
+		1,
+		0,
+		2,
+		1,
+		0,
+		0,
+		3,
 		2,
 		0,
 		3,
@@ -775,6 +875,26 @@ namespace SharpVox {
 		6,
 		9,
 	};
+	const int16_t Tables::PortuguesePhonemePitchTable[] =
+	    {
+		0,
+		6,
+		6,
+		29,
+		9,
+		9,
+		18,
+		9,
+		18,
+		18,
+		0,
+		6,
+		29,
+		9,
+		18,
+		18,
+		18,
+	};
 
 	const int16_t Tables::NoiseIndexTable[] =
 	    {
@@ -915,6 +1035,27 @@ namespace SharpVox {
 		480,
 		460,
 	};
+	// Brazilian Portuguese male targets from LPC of Kokoro pm_alex, other values follow the nearest Japanese or English phoneme
+	const int16_t Tables::PortugueseMaleFormant1FrequencyTable[] =
+	    {
+		742,
+		427,
+		547,
+		305,
+		421,
+		554,
+		326,
+		504,
+		312,
+		328,
+		490,
+		400,
+		327,
+		464,
+		340,
+		337,
+		407,
+	};
 
 	const int16_t Tables::MaleFormant2FrequencyTable[] =
 	    {
@@ -988,6 +1129,26 @@ namespace SharpVox {
 		1282,
 		1857,
 		857,
+	};
+	const int16_t Tables::PortugueseMaleFormant2FrequencyTable[] =
+	    {
+		1377,
+		1942,
+		1859,
+		2275,
+		983,
+		969,
+		1050,
+		1477,
+		1989,
+		1262,
+		1438,
+		1950,
+		2295,
+		952,
+		1100,
+		2309,
+		1172,
 	};
 
 	const int16_t Tables::MaleFormant3FrequencyTable[] =
@@ -1063,6 +1224,26 @@ namespace SharpVox {
 		2437,
 		2405,
 	};
+	const int16_t Tables::PortugueseMaleFormant3FrequencyTable[] =
+	    {
+		2305,
+		2533,
+		2490,
+		2727,
+		2653,
+		2398,
+		2650,
+		2504,
+		2527,
+		2680,
+		2664,
+		2550,
+		2740,
+		2650,
+		2650,
+		2656,
+		2700,
+	};
 
 	const int16_t Tables::MaleBandwidth1FrequencyTable[] =
 	    {
@@ -1136,6 +1317,26 @@ namespace SharpVox {
 		55,
 		65,
 		61,
+	};
+	const int16_t Tables::PortugueseMaleBandwidth1FrequencyTable[] =
+	    {
+		182,
+		65,
+		65,
+		67,
+		61,
+		61,
+		55,
+		90,
+		50,
+		80,
+		182,
+		65,
+		67,
+		61,
+		55,
+		70,
+		75,
 	};
 
 	const int16_t Tables::MaleBandwidth2FrequencyTable[] =
@@ -1211,6 +1412,26 @@ namespace SharpVox {
 		97,
 		114,
 	};
+	const int16_t Tables::PortugueseMaleBandwidth2FrequencyTable[] =
+	    {
+		117,
+		97,
+		97,
+		130,
+		114,
+		114,
+		129,
+		110,
+		100,
+		100,
+		117,
+		97,
+		130,
+		114,
+		129,
+		170,
+		100,
+	};
 
 	const int16_t Tables::MaleBandwidth3FrequencyTable[] =
 	    {
@@ -1284,6 +1505,26 @@ namespace SharpVox {
 		135,
 		257,
 		134,
+	};
+	const int16_t Tables::PortugueseMaleBandwidth3FrequencyTable[] =
+	    {
+		222,
+		257,
+		257,
+		145,
+		134,
+		134,
+		135,
+		220,
+		140,
+		80,
+		222,
+		257,
+		145,
+		134,
+		135,
+		280,
+		170,
 	};
 
 	const int16_t Tables::MaleAmplitudeVoicingVolumeTable[] =
@@ -1359,6 +1600,26 @@ namespace SharpVox {
 		61,
 		61,
 	};
+	const int16_t Tables::PortugueseMaleAmplitudeVoicingVolumeTable[] =
+	    {
+		61,
+		61,
+		61,
+		61,
+		61,
+		61,
+		61,
+		60,
+		62,
+		62,
+		61,
+		61,
+		61,
+		61,
+		61,
+		59,
+		59,
+	};
 
 	const int16_t Tables::FemaleFormant1FrequencyTable[] =
 	    {
@@ -1432,6 +1693,26 @@ namespace SharpVox {
 		398,
 		538,
 		515,
+	};
+	const int16_t Tables::PortugueseFemaleFormant1FrequencyTable[] =
+	    {
+		832,
+		479,
+		613,
+		342,
+		471,
+		620,
+		365,
+		654,
+		416,
+		368,
+		549,
+		448,
+		367,
+		519,
+		381,
+		381,
+		441,
 	};
 
 	const int16_t Tables::FemaleFormant2FrequencyTable[] =
@@ -1507,6 +1788,26 @@ namespace SharpVox {
 		1968,
 		908,
 	};
+	const int16_t Tables::PortugueseFemaleFormant2FrequencyTable[] =
+	    {
+		1459,
+		2058,
+		1970,
+		2412,
+		1041,
+		1027,
+		1113,
+		1772,
+		2108,
+		1493,
+		1524,
+		2067,
+		2433,
+		1009,
+		1166,
+		2529,
+		1391,
+	};
 
 	const int16_t Tables::FemaleFormant3FrequencyTable[] =
 	    {
@@ -1580,6 +1881,26 @@ namespace SharpVox {
 		2322,
 		2534,
 		2501,
+	};
+	const int16_t Tables::PortugueseFemaleFormant3FrequencyTable[] =
+	    {
+		2397,
+		2634,
+		2589,
+		2836,
+		2759,
+		2494,
+		2756,
+		2704,
+		2842,
+		3170,
+		2771,
+		2651,
+		2849,
+		2756,
+		2756,
+		3075,
+		2929,
 	};
 
 	const int16_t Tables::FemaleBandwidth1FrequencyTable[] =
@@ -1655,6 +1976,26 @@ namespace SharpVox {
 		68,
 		64,
 	};
+	const int16_t Tables::PortugueseFemaleBandwidth1FrequencyTable[] =
+	    {
+		191,
+		68,
+		68,
+		70,
+		64,
+		64,
+		58,
+		115,
+		82,
+		90,
+		191,
+		68,
+		70,
+		64,
+		58,
+		130,
+		85,
+	};
 
 	const int16_t Tables::FemaleBandwidth2FrequencyTable[] =
 	    {
@@ -1728,6 +2069,26 @@ namespace SharpVox {
 		135,
 		102,
 		120,
+	};
+	const int16_t Tables::PortugueseFemaleBandwidth2FrequencyTable[] =
+	    {
+		123,
+		102,
+		102,
+		137,
+		120,
+		120,
+		135,
+		140,
+		165,
+		120,
+		123,
+		102,
+		137,
+		120,
+		135,
+		160,
+		110,
 	};
 
 	const int16_t Tables::FemaleBandwidth3FrequencyTable[] =
@@ -1803,6 +2164,26 @@ namespace SharpVox {
 		270,
 		141,
 	};
+	const int16_t Tables::PortugueseFemaleBandwidth3FrequencyTable[] =
+	    {
+		233,
+		270,
+		270,
+		152,
+		141,
+		141,
+		142,
+		230,
+		240,
+		215,
+		233,
+		270,
+		152,
+		141,
+		142,
+		230,
+		185,
+	};
 
 	const int16_t Tables::FemaleAmplitudeVoicingVolumeTable[] =
 	    {
@@ -1876,6 +2257,26 @@ namespace SharpVox {
 		62,
 		62,
 		62,
+	};
+	const int16_t Tables::PortugueseFemaleAmplitudeVoicingVolumeTable[] =
+	    {
+		62,
+		62,
+		62,
+		62,
+		62,
+		62,
+		62,
+		60,
+		62,
+		62,
+		62,
+		62,
+		62,
+		62,
+		62,
+		59,
+		59,
 	};
 
 	const int16_t Tables::LogarithmicToLinearTable[] =
