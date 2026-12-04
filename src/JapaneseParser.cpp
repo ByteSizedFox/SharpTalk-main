@@ -627,7 +627,7 @@ namespace SharpVox {
 			for(uint32_t cp : word) {
 				if(JapaneseAccent::StartsMora(cp)) mora++;
 				// a flat phrase before a pause sinks over its last two moras
-				int32_t flatEnd = prePause ? std::max(2, p.moras - 2) : p.moras;
+				int32_t flatEnd = prePause ? std::max<int32_t>(2, p.moras - 2) : p.moras;
 				bool	high	= p.accent == 1 ? mora == 1 : mora >= 2 && (p.accent == 0 ? mora <= flatEnd : mora <= p.accent);
 				// a one mora phrase without a drop is high throughout
 				if(p.moras == 1) high = true;
