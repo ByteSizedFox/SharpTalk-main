@@ -411,6 +411,9 @@ namespace SharpVox {
 				break;
 			case EmbeddedCmd::VoiceCommand::Kind::Tone:
 				break;
+			case EmbeddedCmd::VoiceCommand::Kind::Language:
+				_language = (Language)cmd.Value;
+				break;
 			case EmbeddedCmd::VoiceCommand::Kind::Custom:
 			{
 				bool changed = false;

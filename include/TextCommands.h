@@ -20,7 +20,8 @@ namespace SharpVox {
 				Volume,
 				Voice,
 				Custom,
-				Tone
+				Tone,
+				Language
 			};
 			Kind					   Type;
 			int32_t					   Value;

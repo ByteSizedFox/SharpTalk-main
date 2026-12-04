@@ -9,6 +9,7 @@
 #include "../include/AudioProcessor.h"
 #include "../include/SpeechRenderer.h"
 #include "../include/KlattSynthesizerFP.h"
+#include "../include/Language.h"
 #include "../include/TextCommands.h"
 #include "../include/KlattschParser.h"
 #include "../include/Phonemizer.h"
@@ -86,6 +87,13 @@ namespace SharpVox {
 			RebuildPipeline();
 		}
 
+		Language GetLanguage() const {
+			return _language;
+		}
+		void SetLanguage(Language language) {
+			_language = language;
+		}
+
 		struct PitchFrameRecord {
 			std::string Phoneme;
 			int32_t	    FrameInPhon;
@@ -134,6 +142,7 @@ namespace SharpVox {
 		AudioProcessor	   _be;
 		SpeechRenderer	   _renderer;
 		KlattSynthesizerFP _synth;
+		Language	   _language = Language::English;
 #ifdef SHARPVOX_SAMPLED_GLOT
 		std::vector<float> _glotPcm;
 		int32_t		   _glotSrcRate	   = 0;
