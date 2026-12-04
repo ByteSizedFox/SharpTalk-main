@@ -622,7 +622,21 @@ window.ui = {
         const allLineWords = [];
 
         sourceText.split('\n').forEach(block => {
-            const rawWords = block.trim().split(/\s+/).filter(w => w);
+            // text without spaces like Japanese is split by character so it can wrap
+            const rawWords = [];
+            block.trim().split(/\s+/).filter(w => w).forEach(word => {
+                if (cctx.measureText(word).width <= maxW) { rawWords.push(word); return; }
+                let piece = "";
+                for (const ch of word) {
+                    const noBreak = /[\u3001\u3002\uFF0C\uFF0E\u300D\u300F\uFF09\uFF01\uFF1F\u30FC\u2026\u3063\u30C3\u3083\u3085\u3087\u30E3\u30E5\u30E7]/.test(ch);
+                    if (piece && !noBreak && cctx.measureText(piece + ch).width > maxW) {
+                        rawWords.push(piece);
+                        piece = "";
+                    }
+                    piece += ch;
+                }
+                if (piece) rawWords.push(piece);
+            });
             if (rawWords.length === 0) { displayLines.push({ wordStart: allLineWords.length, words: [] }); return; }
             let lineWordsBuf = [], lineText = "";
             rawWords.forEach(word => {
