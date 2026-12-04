@@ -9,11 +9,17 @@ namespace SharpVox {
 		if(id < kJapaneseBase + kJapaneseBlockSize) {
 			return kLangJapanese;
 		}
+		if(id >= kPortugueseBase && id < kPortugueseBase + kPortugueseBlockSize) {
+			return kLangPortuguese;
+		}
 		return -1;
 	}
 	int32_t Tables::PhonemeLocalIndex(int32_t id) {
 		if(id < kEnglishBlockSize) {
 			return id;
+		}
+		if(id >= kPortugueseBase) {
+			return id - kPortugueseBase;
 		}
 		return id - kJapaneseBase;
 	}
@@ -22,6 +28,12 @@ namespace SharpVox {
 	uint32_t Tables::GetFeatureFlags(int32_t id) {
 		if(id >= 0 && id < PhonemeFeatureFlagsLength) {
 			return PhonemeFeatureFlags[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			if(local >= 0 && local < PortuguesePhonemeFeatureFlagsLength) {
+				return PortuguesePhonemeFeatureFlags[local];
+			}
 		}
 		if(id >= kJapaneseBase) {
 			int32_t local = id - kJapaneseBase;
@@ -36,6 +48,12 @@ namespace SharpVox {
 		if(id >= 0 && id < MinimumDurationTableLength) {
 			return MinimumDurationTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			if(local >= 0 && local < PortugueseMinimumDurationTableLength) {
+				return PortugueseMinimumDurationTable[local];
+			}
+		}
 		if(id >= kJapaneseBase) {
 			int32_t local = id - kJapaneseBase;
 			if(local >= 0 && local < JapaneseMinimumDurationTableLength) {
@@ -48,6 +66,12 @@ namespace SharpVox {
 	int16_t Tables::GetMaximumDuration(int32_t id) {
 		if(id >= 0 && id < MaximumDurationTableLength) {
 			return MaximumDurationTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			if(local >= 0 && local < PortugueseMaximumDurationTableLength) {
+				return PortugueseMaximumDurationTable[local];
+			}
 		}
 		if(id >= kJapaneseBase) {
 			int32_t local = id - kJapaneseBase;
@@ -62,6 +86,12 @@ namespace SharpVox {
 		if(id >= 0 && id < ForwardRankTableLength) {
 			return ForwardRankTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			if(local >= 0 && local < PortugueseForwardRankTableLength) {
+				return PortugueseForwardRankTable[local];
+			}
+		}
 		if(id >= kJapaneseBase) {
 			int32_t local = id - kJapaneseBase;
 			if(local >= 0 && local < JapaneseForwardRankTableLength) {
@@ -75,6 +105,12 @@ namespace SharpVox {
 		if(id >= 0 && id < BackwardRankTableLength) {
 			return BackwardRankTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			if(local >= 0 && local < PortugueseBackwardRankTableLength) {
+				return PortugueseBackwardRankTable[local];
+			}
+		}
 		if(id >= kJapaneseBase) {
 			int32_t local = id - kJapaneseBase;
 			if(local >= 0 && local < JapaneseBackwardRankTableLength) {
@@ -87,6 +123,12 @@ namespace SharpVox {
 	int16_t Tables::GetPitch(int32_t id) {
 		if(id >= 0 && id < PhonemePitchTableLength) {
 			return PhonemePitchTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			if(local >= 0 && local < PortuguesePhonemePitchTableLength) {
+				return PortuguesePhonemePitchTable[local];
+			}
 		}
 		if(id >= kJapaneseBase) {
 			int32_t local = id - kJapaneseBase;
@@ -102,11 +144,19 @@ namespace SharpVox {
 			if(id >= 0 && id < MaleAmplitudeVoicingVolumeTableLength) {
 				return MaleAmplitudeVoicingVolumeTable[id];
 			}
+			if(id >= kPortugueseBase) {
+				int32_t local = id - kPortugueseBase;
+				return (local >= 0 && local < PortugueseMaleAmplitudeVoicingVolumeTableLength) ? PortugueseMaleAmplitudeVoicingVolumeTable[local] : (int16_t)0;
+			}
 			int32_t local = id - kJapaneseBase;
 			return (local >= 0 && local < JapaneseMaleAmplitudeVoicingVolumeTableLength) ? JapaneseMaleAmplitudeVoicingVolumeTable[local] : (int16_t)0;
 		} else {
 			if(id >= 0 && id < FemaleAmplitudeVoicingVolumeTableLength) {
 				return FemaleAmplitudeVoicingVolumeTable[id];
+			}
+			if(id >= kPortugueseBase) {
+				int32_t local = id - kPortugueseBase;
+				return (local >= 0 && local < PortugueseFemaleAmplitudeVoicingVolumeTableLength) ? PortugueseFemaleAmplitudeVoicingVolumeTable[local] : (int16_t)0;
 			}
 			int32_t local = id - kJapaneseBase;
 			return (local >= 0 && local < JapaneseFemaleAmplitudeVoicingVolumeTableLength) ? JapaneseFemaleAmplitudeVoicingVolumeTable[local] : (int16_t)0;
@@ -122,12 +172,20 @@ namespace SharpVox {
 		if(id >= 0 && id < MaleFormant1FrequencyTableLength) {
 			return MaleFormant1FrequencyTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseMaleFormant1FrequencyTableLength) ? PortugueseMaleFormant1FrequencyTable[local] : (int16_t)-1;
+		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseMaleFormant1FrequencyTableLength) ? JapaneseMaleFormant1FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleFormant2(int32_t id) {
 		if(id >= 0 && id < MaleFormant2FrequencyTableLength) {
 			return MaleFormant2FrequencyTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseMaleFormant2FrequencyTableLength) ? PortugueseMaleFormant2FrequencyTable[local] : (int16_t)-1;
 		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseMaleFormant2FrequencyTableLength) ? JapaneseMaleFormant2FrequencyTable[local] : (int16_t)-1;
@@ -136,12 +194,20 @@ namespace SharpVox {
 		if(id >= 0 && id < MaleFormant3FrequencyTableLength) {
 			return MaleFormant3FrequencyTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseMaleFormant3FrequencyTableLength) ? PortugueseMaleFormant3FrequencyTable[local] : (int16_t)-1;
+		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseMaleFormant3FrequencyTableLength) ? JapaneseMaleFormant3FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleBandwidth1(int32_t id) {
 		if(id >= 0 && id < MaleBandwidth1FrequencyTableLength) {
 			return MaleBandwidth1FrequencyTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseMaleBandwidth1FrequencyTableLength) ? PortugueseMaleBandwidth1FrequencyTable[local] : (int16_t)-1;
 		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseMaleBandwidth1FrequencyTableLength) ? JapaneseMaleBandwidth1FrequencyTable[local] : (int16_t)-1;
@@ -150,12 +216,20 @@ namespace SharpVox {
 		if(id >= 0 && id < MaleBandwidth2FrequencyTableLength) {
 			return MaleBandwidth2FrequencyTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseMaleBandwidth2FrequencyTableLength) ? PortugueseMaleBandwidth2FrequencyTable[local] : (int16_t)-1;
+		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseMaleBandwidth2FrequencyTableLength) ? JapaneseMaleBandwidth2FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleBandwidth3(int32_t id) {
 		if(id >= 0 && id < MaleBandwidth3FrequencyTableLength) {
 			return MaleBandwidth3FrequencyTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseMaleBandwidth3FrequencyTableLength) ? PortugueseMaleBandwidth3FrequencyTable[local] : (int16_t)-1;
 		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseMaleBandwidth3FrequencyTableLength) ? JapaneseMaleBandwidth3FrequencyTable[local] : (int16_t)-1;
@@ -164,12 +238,20 @@ namespace SharpVox {
 		if(id >= 0 && id < FemaleFormant1FrequencyTableLength) {
 			return FemaleFormant1FrequencyTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseFemaleFormant1FrequencyTableLength) ? PortugueseFemaleFormant1FrequencyTable[local] : (int16_t)-1;
+		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseFemaleFormant1FrequencyTableLength) ? JapaneseFemaleFormant1FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleFormant2(int32_t id) {
 		if(id >= 0 && id < FemaleFormant2FrequencyTableLength) {
 			return FemaleFormant2FrequencyTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseFemaleFormant2FrequencyTableLength) ? PortugueseFemaleFormant2FrequencyTable[local] : (int16_t)-1;
 		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseFemaleFormant2FrequencyTableLength) ? JapaneseFemaleFormant2FrequencyTable[local] : (int16_t)-1;
@@ -178,12 +260,20 @@ namespace SharpVox {
 		if(id >= 0 && id < FemaleFormant3FrequencyTableLength) {
 			return FemaleFormant3FrequencyTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseFemaleFormant3FrequencyTableLength) ? PortugueseFemaleFormant3FrequencyTable[local] : (int16_t)-1;
+		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseFemaleFormant3FrequencyTableLength) ? JapaneseFemaleFormant3FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleBandwidth1(int32_t id) {
 		if(id >= 0 && id < FemaleBandwidth1FrequencyTableLength) {
 			return FemaleBandwidth1FrequencyTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseFemaleBandwidth1FrequencyTableLength) ? PortugueseFemaleBandwidth1FrequencyTable[local] : (int16_t)-1;
 		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseFemaleBandwidth1FrequencyTableLength) ? JapaneseFemaleBandwidth1FrequencyTable[local] : (int16_t)-1;
@@ -192,12 +282,20 @@ namespace SharpVox {
 		if(id >= 0 && id < FemaleBandwidth2FrequencyTableLength) {
 			return FemaleBandwidth2FrequencyTable[id];
 		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseFemaleBandwidth2FrequencyTableLength) ? PortugueseFemaleBandwidth2FrequencyTable[local] : (int16_t)-1;
+		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseFemaleBandwidth2FrequencyTableLength) ? JapaneseFemaleBandwidth2FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleBandwidth3(int32_t id) {
 		if(id >= 0 && id < FemaleBandwidth3FrequencyTableLength) {
 			return FemaleBandwidth3FrequencyTable[id];
+		}
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseFemaleBandwidth3FrequencyTableLength) ? PortugueseFemaleBandwidth3FrequencyTable[local] : (int16_t)-1;
 		}
 		int32_t local = id - kJapaneseBase;
 		return (local >= 0 && local < JapaneseFemaleBandwidth3FrequencyTableLength) ? JapaneseFemaleBandwidth3FrequencyTable[local] : (int16_t)-1;

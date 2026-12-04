@@ -102,6 +102,23 @@ namespace SharpVox {
 	    /* 91 */ nullptr,
 	    /* 92 */ nullptr,
 	    /* 93 */ nullptr,
+	    /* 94 */ "PT_AA",
+	    /* 95 */ "PT_EY",
+	    /* 96 */ "PT_EH",
+	    /* 97 */ "PT_IY",
+	    /* 98 */ "PT_OW",
+	    /* 99 */ "PT_AO",
+	    /* 100 */ "PT_UW",
+	    /* 101 */ "PT_AX",
+	    /* 102 */ "PT_IH",
+	    /* 103 */ "PT_UH",
+	    /* 104 */ "PT_AXN",
+	    /* 105 */ "PT_EYN",
+	    /* 106 */ "PT_IYN",
+	    /* 107 */ "PT_OWN",
+	    /* 108 */ "PT_UWN",
+	    /* 109 */ "PT_YN",
+	    /* 110 */ "PT_WN",
 	};
 
 	// Constructor

@@ -257,6 +257,58 @@ namespace SharpVox {
 		if(p == "jp_uw") {
 			return _JP_U_;
 		}
+		// Portuguese vowels and glides, a trailing ~ marks the nasal ones
+		if(p == "pt_aa") {
+			return _PT_AA_;
+		}
+		if(p == "pt_ey") {
+			return _PT_EY_;
+		}
+		if(p == "pt_eh") {
+			return _PT_EH_;
+		}
+		if(p == "pt_iy") {
+			return _PT_IY_;
+		}
+		if(p == "pt_ow") {
+			return _PT_OW_;
+		}
+		if(p == "pt_ao") {
+			return _PT_AO_;
+		}
+		if(p == "pt_uw") {
+			return _PT_UW_;
+		}
+		if(p == "pt_ax") {
+			return _PT_AX_;
+		}
+		if(p == "pt_ih") {
+			return _PT_IH_;
+		}
+		if(p == "pt_uh") {
+			return _PT_UH_;
+		}
+		if(p == "pt_ax~") {
+			return _PT_AXN_;
+		}
+		if(p == "pt_ey~") {
+			return _PT_EYN_;
+		}
+		if(p == "pt_iy~") {
+			return _PT_IYN_;
+		}
+		if(p == "pt_ow~") {
+			return _PT_OWN_;
+		}
+		if(p == "pt_uw~") {
+			return _PT_UWN_;
+		}
+		if(p == "pt_y~") {
+			return _PT_YN_;
+		}
+		if(p == "pt_w~") {
+			return _PT_WN_;
+		}
 		// Silence / rest
 		if(p == "_") {
 			return _SIL_;
@@ -511,30 +563,38 @@ namespace SharpVox {
 							continue;
 						}
 
-						if((text[i] == 'J' || text[i] == 'j') && i + 3 < len && (text[i + 1] == 'P' || text[i + 1] == 'p') && text[i + 2] == '_') {
-							bool matchedJp = false;
-							if(i + 4 < len && std::isalpha(static_cast<unsigned char>(text[i + 3])) && std::isalpha(static_cast<unsigned char>(text[i + 4]))) {
-								std::string code5 = "jp_";
-								code5 += static_cast<char>(std::tolower(static_cast<unsigned char>(text[i + 3])));
-								code5 += static_cast<char>(std::tolower(static_cast<unsigned char>(text[i + 4])));
-								int16_t p5 = MapPhoneme(code5);
-								if(p5 >= 0) {
-									group.push_back(p5);
-									i += 5;
-									matchedJp = true;
+						// language prefixed phoneme: jp_ or pt_, then two or one letters and an optional ~
+						char c0 = static_cast<char>(std::tolower(static_cast<unsigned char>(text[i])));
+						char c1 = i + 1 < len ? static_cast<char>(std::tolower(static_cast<unsigned char>(text[i + 1]))) : 0;
+						if(((c0 == 'j' && c1 == 'p') || (c0 == 'p' && c1 == 't')) && i + 3 < len && text[i + 2] == '_') {
+							bool matchedPre = false;
+							for(int32_t n = 2; n >= 1 && !matchedPre; n--) {
+								int32_t end = i + 3 + n;
+								if(end > len) {
+									continue;
+								}
+								std::string code    = std::string(1, c0) + c1 + '_';
+								bool	    letters = true;
+								for(int32_t k = i + 3; k < end; k++) {
+									letters = letters && std::isalpha(static_cast<unsigned char>(text[k]));
+									code += static_cast<char>(std::tolower(static_cast<unsigned char>(text[k])));
+								}
+								if(!letters) {
+									continue;
+								}
+								int16_t pn = (end < len && text[end] == '~') ? MapPhoneme(code + "~") : (int16_t)-1;
+								if(pn >= 0) {
+									end++;
+								} else {
+									pn = MapPhoneme(code);
+								}
+								if(pn >= 0) {
+									group.push_back(pn);
+									i	   = end;
+									matchedPre = true;
 								}
 							}
-							if(!matchedJp && std::isalpha(static_cast<unsigned char>(text[i + 3]))) {
-								std::string code4 = "jp_";
-								code4 += static_cast<char>(std::tolower(static_cast<unsigned char>(text[i + 3])));
-								int16_t p4 = MapPhoneme(code4);
-								if(p4 >= 0) {
-									group.push_back(p4);
-									i += 4;
-									matchedJp = true;
-								}
-							}
-							if(matchedJp) {
+							if(matchedPre) {
 								continue;
 							}
 						}
