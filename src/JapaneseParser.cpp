@@ -623,9 +623,12 @@ namespace SharpVox {
 			boundary[start] = !w.AttachesLeft();
 
 			const auto& p = phrases[phrase];
+			bool	    prePause = phrase + 1 >= phrases.size() || phrases[phrase + 1].moras == 0;
 			for(uint32_t cp : word) {
 				if(JapaneseAccent::StartsMora(cp)) mora++;
-				bool high = p.accent == 1 ? mora == 1 : mora >= 2 && (p.accent == 0 || mora <= p.accent);
+				// a flat phrase before a pause sinks over its last two moras
+				int32_t flatEnd = prePause ? std::max(2, p.moras - 2) : p.moras;
+				bool	high	= p.accent == 1 ? mora == 1 : mora >= 2 && (p.accent == 0 ? mora <= flatEnd : mora <= p.accent);
 				// a one mora phrase without a drop is high throughout
 				if(p.moras == 1) high = true;
 				highSpan.push_back(high ? (uint32_t)phrase + 1 : 0);
@@ -650,17 +653,20 @@ namespace SharpVox {
 		uint32_t span		  = 0;
 		std::vector<std::pair<size_t, uint32_t>> highVowels;
 
-		// Intrinsic consonant duration (ms) within a 120ms mora budget.
-		auto ConsDurMs = [](uint8_t phon) -> int16_t {
-			if(phon == J_DX) return 25;
-			if(phon == J_Y) return 15;
-			if(phon == J_W) return 20;
-			if(phon == J_N || phon == J_M || phon == J_NG) return 45;
-			if(phon == J_HH) return 50;
-			if(phon == J_Z) return 50;
-			if(phon == J_SH || phon == J_S || phon == J_F) return 55;
-			if(phon == J_JH || phon == J_CH) return 65;
-			return 45; // stops: K G T D B P V
+		// Consonant lengths (ms) at kMora_Speech_Rate, medians of Open JTalk's duration model
+		auto ConsDurMs = [&](uint8_t phon) -> int16_t {
+			bool afterCons = !out.empty() && (out.back().Ctrl & (kSecondaryStress | kPrimaryStress)) == 0 && consAccum > 0;
+			if(phon == J_DX || phon == J_W) return 30;
+			if(phon == J_Y) return afterCons ? 15 : 40;
+			if(phon == J_N || phon == J_NG) return 45;
+			if(phon == J_M) return 55;
+			if(phon == J_D) return 40;
+			if(phon == J_G || phon == J_B) return 50;
+			if(phon == J_T || phon == J_P || phon == J_JH) return 60;
+			if(phon == J_HH || phon == J_F || phon == J_Z) return 65;
+			if(phon == J_K || phon == J_S || phon == J_SH) return 75;
+			if(phon == J_CH) return 95;
+			return 45;
 		};
 
 		auto EmitCons = [&](uint8_t phon) {
@@ -671,7 +677,13 @@ namespace SharpVox {
 				tok.Ctrl |= kWord_Start;
 				wordStart = false;
 			}
-			int16_t d   = gemClosure ? (int16_t)120 : ConsDurMs(phon);
+			int16_t d   = gemClosure ? (int16_t)80 : ConsDurMs(phon);
+			// ts is one affricate split into T and S
+			if(!gemClosure && phon == J_S && lastCons == J_T && consAccum > 0) {
+				out.back().UserDur = 35;
+				consAccum	   = 35;
+				d		   = 60;
+			}
 			tok.UserDur = d;
 			consAccum += d;
 			lastCons = phon;
@@ -686,7 +698,15 @@ namespace SharpVox {
 				tok.Ctrl |= kWord_Start;
 				wordStart = false;
 			}
-			tok.UserDur = std::max((int32_t)30, (int32_t)120 - consAccum);
+			// vowels barely shorten after long consonants, light moras (moraic nasals, vowels right after vowels) are short
+			int32_t budget = consAccum + 93 - consAccum * 16 / 100;
+			bool	afterVowel = !out.empty() && (out.back().Ctrl & (kSecondaryStress | kPrimaryStress)) != 0;
+			if(phon == J_N || phon == J_M || phon == J_NG) {
+				budget = 45;
+			} else if(consAccum == 0 && afterVowel) {
+				budget = 84;
+			}
+			tok.UserDur = std::max((int32_t)30, budget - consAccum);
 			consAccum   = 0;
 			if(firstSecondaryIdx == (size_t)-1) firstSecondaryIdx = out.size();
 			if(span != 0) highVowels.push_back({out.size(), span});
@@ -825,6 +845,15 @@ namespace SharpVox {
 			EmitVowel((int16_t)m.vowel);
 		}
 
+		// the last vowel before a pause is longer
+		for(size_t j = out.size(); j-- > 0;) {
+			int16_t ph = out[j].Phon;
+			if((out[j].Ctrl & (kSecondaryStress | kPrimaryStress)) != 0 && ph != J_N && ph != J_M && ph != J_NG) {
+				out[j].UserDur += 50;
+				break;
+			}
+		}
+
 		// Vowel devoicing, /u/ and /i/ after voiceless onsets or phrase-finally.
 		// /u/ reduces more than /i/, consecutive devoiced moras suppressed.
 		// Spirant exception chains, s->s/sh, f->f/h, h->f/h resist. (Maekawa/CSJ)
@@ -883,6 +912,11 @@ namespace SharpVox {
 					break;
 				}
 
+				// a vowel straight after keeps this one voiced, only the end of the phrase has no next mora
+				if(nextCons == 0xFF && j + 1 < out.size()) {
+					prevDevoiced = false;
+					continue;
+				}
 				bool phraseFinal = (nextCons == 0xFF);
 				// /u/ devoices with just a voiceless onset (weak rounding bleeds through).
 				// /i/ requires voiceless on both sides (tongue/jaw work protects voicing).

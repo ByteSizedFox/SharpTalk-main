@@ -1931,7 +1931,15 @@ namespace SharpVox {
 						for(int32_t k = i; k + 1 < _phonBuf2InIndex && (GetCtrl2(k) & kPitchFall) == 0; k++) {
 							held += _durBuf[k + 1];
 						}
-						StorePitchEvent(_vpRiseAmt, (int16_t)held, kJapaneseAccentOnset, kPitchRiseFall_Flg | kPitchJapanese_Flg);
+						// no other accent before the next pause means the phrase ends at it
+						int16_t flags = kPitchRiseFall_Flg | kPitchJapanese_Flg | kPitchPrePause_Flg;
+						for(int32_t k = i + 1; k < _phonBuf2InIndex && GetPhon2(k) != _SIL_; k++) {
+							if((GetCtrl2(k) & kPitchRise) != 0) {
+								flags &= ~kPitchPrePause_Flg;
+								break;
+							}
+						}
+						StorePitchEvent(_vpRiseAmt, (int16_t)held, kJapaneseAccentOnset, flags);
 						curBaseline += _vpRiseAmt;
 					}
 					pitchIsFallen = false;

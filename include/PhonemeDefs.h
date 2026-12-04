@@ -182,6 +182,7 @@ namespace SharpVox {
 	constexpr int16_t kPhraseReset	      = 0x10;
 	constexpr int16_t kPitchRiseFall1_Flg = 0x20;
 	constexpr int16_t kPitchJapanese_Flg  = 0x40;
+	constexpr int16_t kPitchPrePause_Flg  = 0x80; // the accent ends at a pause, no hang
 
 } // namespace SharpVox
 

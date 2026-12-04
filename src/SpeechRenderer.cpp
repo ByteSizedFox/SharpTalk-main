@@ -1277,6 +1277,12 @@ namespace SharpVox {
 						// slower F3 rise out of R
 						headTime = 100 / kFrameTime;
 					}
+					bool jpVowel = _curPhon >= Tables::kJapaneseBase && _curPhon < Tables::kJapaneseBase + Tables::kJapaneseCoreSize;
+					if(jpVowel) {
+						// Japanese vowels start near their target, a long glide in from the consonant sounds like a diphthong
+						headLevel = headLevel + (cb.curP_START_Targ - headLevel) * 3 / 4;
+						if(headTime > kFormantHeadMs / kFrameTime) headTime = kFormantHeadMs / kFrameTime;
+					}
 					if(headTime > _curPhonDur / 2) headTime = _curPhonDur / 2;
 					int32_t core = _vowCoreFrames;
 					if(core > _curPhonDur - 1) core = _curPhonDur - 1;
@@ -1318,6 +1324,10 @@ namespace SharpVox {
 						tailTime  = room;
 					} else {
 						tailTime = 0;
+					}
+					if(jpVowel) {
+						// and move only halfway toward the next sound (fitted to VOICEVOX)
+						tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) / 2;
 					}
 				} else {
 					if(headTime > 0) headLevel = last;

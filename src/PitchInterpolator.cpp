@@ -290,6 +290,7 @@ namespace SharpVox {
 				int32_t frac = (intoVowel << 16) / span;
 				if(frac > 65536) frac = 65536;
 				clauseShaping = (_vpFujiFinalDropPitch * frac) >> 16;
+				if(_japanese) clauseShaping /= 2; // Japanese sentence ends fall about half as far
 			}
 		}
 
@@ -501,7 +502,11 @@ namespace SharpVox {
 		// Pulse length = vowel duration, clamped to a window
 		int32_t dur  = nuclear ? (int32_t)(durationFrames * kNuclearPulseScale) : durationFrames;
 		if(japanese) {
-			dur += kJapaneseAccentHang;
+			if((flags & kPitchPrePause_Flg) == 0) {
+				dur += kJapaneseAccentHang;
+			} else if(dur < kJapaneseAccentHang + 1) {
+				dur = kJapaneseAccentHang + 1; // a short phrase before a pause still gets its peak
+			}
 		} else {
 			if(dur < kMinAccentPulseFrames) dur = kMinAccentPulseFrames;
 			if(dur > kMaxAccentPulseFrames) dur = kMaxAccentPulseFrames;
