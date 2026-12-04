@@ -16,7 +16,7 @@ you can read the Documentation [Here](DOCUMENTATION.md)
 
 # Languages
 1. English  
-2. Japanese (hiragana only, experimental, looking for native speaker feedback)  
+2. Japanese
 
 # contributing
 PRs are welcome
