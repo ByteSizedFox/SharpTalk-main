@@ -51,7 +51,11 @@ namespace SharpVox {
 	DictReader::DictReader(const uint8_t* data, int32_t dataLen)
 	    : _data(data), _size(0), _suffixOff(0), _codeOff(0), _pointerOff(0), _payloadOff(0),
 	      _blockSize(0), _blockCount(0), _maxCodeLen(0), _wordCount(0) {
-		if(data == nullptr || dataLen < (int32_t)kHeaderSize || std::memcmp(data, "STDK", 4) != 0) {
+		// No data is an empty dictionary, every word goes to the letter-to-sound rules
+		if(data == nullptr) {
+			return;
+		}
+		if(dataLen < (int32_t)kHeaderSize || std::memcmp(data, "STDK", 4) != 0) {
 			throw std::runtime_error("Invalid STDICT magic");
 		}
 		if(ReadU16LE(data + 4) != kVersion) {

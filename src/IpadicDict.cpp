@@ -35,11 +35,8 @@ namespace SharpVox {
 		mEntryCount = read_u32(data + 6);
 		mDataOffset = read_u32(data + 10);
 
-		if(mDataOffset >= size) {
-			return false;
-		}
-
-		if(mDataOffset + (size_t)mEntryCount * kIndexEntrySize > size) {
+		if(mDataOffset >= size || mEntryCount > (size - 16) / kIndexEntrySize) {
+			mEntryCount = 0;
 			return false;
 		}
 
@@ -57,6 +54,12 @@ namespace SharpVox {
 			const uint8_t* entry   = indexBase + (size_t)mid * kIndexEntrySize;
 			uint32_t       dataOff = read_u32(entry);
 			uint16_t       sLen    = read_u16(entry + 4);
+
+			// surface length, surface, reading length
+			size_t room = mDataSize - mDataOffset;
+			if(dataOff > room || room - dataOff < (size_t)sLen + 4) {
+				return false;
+			}
 
 			const uint8_t* sData = mData + mDataOffset + dataOff + 2;
 			int	       cmp;
@@ -77,7 +80,7 @@ namespace SharpVox {
 			} else {
 				outOffset     = dataOff;
 				outReadingLen = read_u16(mData + mDataOffset + dataOff + 2 + sLen);
-				return true;
+				return outReadingLen <= room - dataOff - sLen - 4;
 			}
 		}
 		return false;
