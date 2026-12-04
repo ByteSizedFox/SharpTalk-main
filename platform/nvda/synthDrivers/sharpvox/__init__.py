@@ -170,10 +170,13 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 			self._player.feed(ctypes.string_at(samples, count * 2))
 
 		cb = AUDIO_CB(on_audio)
-		self._dll.sharpvox_speak(self._handle, text.encode("utf-8"), cb, None)
-		if not self._cancelled:
-			self._player.idle()
-		self._drainDone.set()
+		try:
+			self._dll.sharpvox_speak(self._handle, text.encode("utf-8"), cb, None)
+			if not self._cancelled:
+				self._player.idle()
+		finally:
+			# cancel() waits on this, so set it even if playback failed
+			self._drainDone.set()
 
 	def speak(self, speechSequence):
 		text_parts = []
@@ -197,6 +200,8 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 			pass
 		self._cancelled = True
 		self._dll.sharpvox_stop(self._handle)
+		# shift pauses the player, so a feed or idle would block forever, stop it first
+		self._player.stop()
 		self._drainDone.wait()
 		self._player.stop()
 		self._cancelled = False
