@@ -903,15 +903,10 @@ namespace SharpVox {
 		_phonBuf2InIndex       = 0;
 		int16_t lastStoredPhon = _SIL_;
 		int16_t lastUserPitch  = 0;
-		bool	contentWord    = false;
 
 		for(int32_t outIdx = 0; outIdx < _phonBuf1InIndex; outIdx++) {
 			int16_t	 curPhon  = _phonBuf1[outIdx];
 			int64_t	 curCtrl  = _phonCtrlBuf1[outIdx];
-			uint32_t curFlags = Tables::GetFeatureFlags(curPhon);
-			if((curCtrl & kWord_Start) != 0) {
-				contentWord = (curCtrl & kContent_Word) != 0;
-			}
 
 			// next
 			int16_t nextPhon, next2Phon, next3Phon;
@@ -1075,16 +1070,9 @@ namespace SharpVox {
 				nextFlags	      = Tables::GetFeatureFlags(_AE_);
 			}
 
-			// Glottal stop insertion at a stressed vowel-initial word following a vowel-final word
-			// (e.g., "see|it" -> see + glot + it). The glottal stop marks a clear syllable
-			// boundary and prevents the two vowels from merging into a diphthong.
-			if((curFlags & kVowelF) != 0 && (nextFlags & kVowelF) != 0 &&
-			   (nextCtrl & kPrimOrEmphStress) != 0 && (curCtrl & kWord_End) != 0) {
-				insertGlot = true;
-			}
-			// Same break after an obstruent final content word before a stressed vowel ("juice|own")
-			// unstressed function words link instead, a glottal there read as an extra stop ("pot of")
-			if(contentWord && (curFlags & kPlosFricF) != 0 && (nextFlags & kVowelF) != 0 &&
+			// glottal stop before stressed vowel-initial word, after sound like "see' Ann", "seem' able"
+			// unstressed words link instead, a glottal there read as an extra stop like "pot of"
+			if((curCtrl & kJapaneseMora) == 0 && curPhon != _SIL_ && (nextFlags & kVowelF) != 0 &&
 			   (nextCtrl & kWord_Start) != 0 && (nextCtrl & kPrimOrEmphStress) != 0) {
 				insertGlot = true;
 			}
@@ -1096,6 +1084,13 @@ namespace SharpVox {
 					targetPhon = _JH_;
 					goto STUFF_BUFF;
 				}
+			}
+
+			// word final T before T word is held and released into glottal stop like "sheet' to"
+			// after obstruent the first release is the only cue like "parked truck"
+			if(curPhon == _T_ && nextPhon == _T_ && (nextCtrl & kWord_Start) != 0 &&
+			   (prevFlags & (kPlosFricF | kNasalF)) == 0) {
+				insertGlot = true;
 			}
 
 			// T rules: glottalization and flap selection.
@@ -1209,26 +1204,6 @@ namespace SharpVox {
 				if(_phonBuf2InIndex < _phonBuf2Limit) {
 					_phonBuf2InIndex++;
 				}
-
-				if(insertGlot) {
-					_phonBuf2[_phonBuf2InIndex]	  = _QX_;
-					_phonCtrlBuf2[_phonBuf2InIndex]	  = 0;
-					_userPitchBuf2[_phonBuf2InIndex]  = _userPitchBuf2[_phonBuf2InIndex - 1];
-					_userDurBuf2[_phonBuf2InIndex]	  = kDur_One;
-					_userNoteBuf2[_phonBuf2InIndex]	  = 0;
-					_userRateBuf2[_phonBuf2InIndex]	  = 0;
-					_aspirationBuf2[_phonBuf2InIndex] = aspiration;
-					_tiltBuf2[_phonBuf2InIndex]	  = tilt;
-					_effortBuf2[_phonBuf2InIndex]	  = effort;
-					_vibDepthBuf2[_phonBuf2InIndex]	  = vibDepth;
-					_vibRateBuf2[_phonBuf2InIndex]	  = vibRate;
-					_tremDepthBuf2[_phonBuf2InIndex]  = tremDepth;
-					_tremRateBuf2[_phonBuf2InIndex]	  = tremRate;
-
-					if(_phonBuf2InIndex < _phonBuf2Limit) {
-						_phonBuf2InIndex++;
-					}
-				}
 			} else {
 				_userPitchBuf2[_phonBuf2InIndex - 1] += userPitch;
 				if(userDur != kDur_One) {
@@ -1262,6 +1237,25 @@ namespace SharpVox {
 
 				if((curCtrl & kSyllable_Start) != 0) {
 					_phonCtrlBuf1[outIdx + 1] |= kSyllable_Start;
+				}
+			}
+			if(insertGlot) {
+				_phonBuf2[_phonBuf2InIndex]	  = _QX_;
+				_phonCtrlBuf2[_phonBuf2InIndex]	  = 0;
+				_userPitchBuf2[_phonBuf2InIndex]  = _userPitchBuf2[_phonBuf2InIndex - 1];
+				_userDurBuf2[_phonBuf2InIndex]	  = kDur_One;
+				_userNoteBuf2[_phonBuf2InIndex]	  = 0;
+				_userRateBuf2[_phonBuf2InIndex]	  = 0;
+				_aspirationBuf2[_phonBuf2InIndex] = aspiration;
+				_tiltBuf2[_phonBuf2InIndex]	  = tilt;
+				_effortBuf2[_phonBuf2InIndex]	  = effort;
+				_vibDepthBuf2[_phonBuf2InIndex]	  = vibDepth;
+				_vibRateBuf2[_phonBuf2InIndex]	  = vibRate;
+				_tremDepthBuf2[_phonBuf2InIndex]  = tremDepth;
+				_tremRateBuf2[_phonBuf2InIndex]	  = tremRate;
+
+				if(_phonBuf2InIndex < _phonBuf2Limit) {
+					_phonBuf2InIndex++;
 				}
 			}
 

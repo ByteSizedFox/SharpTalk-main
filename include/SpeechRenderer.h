@@ -48,6 +48,9 @@ namespace SharpVox {
 		static constexpr uint8_t kPostStopAspiration = 12;
 		static constexpr uint8_t kReleaseFrication = 8;
 		static constexpr uint8_t kAspirationLevel  = 38;
+		static constexpr uint8_t kBurstBoost	   = 6;
+		static constexpr uint8_t kGReleaseLevel	   = 30;
+		static constexpr int32_t kGReleaseLagMs	   = 15;
 
 		// Voicing table cut for nasal murmur (table units, ~0.5 dB each) so nasals dip below neighbouring vowels, pause-final nasals and syllabic EN take a lighter cut.
 		static constexpr int16_t kNasalVoicingCut	  = 16;

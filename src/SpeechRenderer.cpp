@@ -201,6 +201,15 @@ namespace SharpVox {
 	void SpeechRenderer::InsertBurst() {
 		if((_curPhonFlags & kPlosiveF) != 0) {
 			int32_t burstDur = Tables::BurstDurationTable[_curPhon] / kFrameTime;
+			if(_curPhon == _G_) {
+				// a weak burst loses the place cue, G reads as B or D
+				for(int32_t i = kAp2; i <= kAB; i++) {
+					if(_cb[i].curP_START_Targ > 0) {
+						_cb[i].curP_START_Targ += kBurstBoost;
+						_cb[i].curP_END_Targ += kBurstBoost;
+					}
+				}
+			}
 			// Shrink the fixed burst toward the linear tempo at high rates.
 			if(_transRateScaleQ16 != 65536) {
 				burstDur = (int32_t)(((int64_t)burstDur * _transRateScaleQ16) >> 16);
@@ -266,6 +275,13 @@ namespace SharpVox {
 					_cb[kAV].onset_VAL	= Tables::GetAmplitudeVoicing(_male, _D_);
 				}
 			}
+		}
+
+		if(_prevPhon == _G_ && (_curPhonFlags & kLiqGlideF) != 0) {
+			// voicing lags the G release, without the gap glue reads as blue
+			_cb[kAV].onset_VAL = 0;
+			_cb[kAF].onset_VAL = (int16_t)kGReleaseLevel;
+			_cb[kAV].onset_END_TIME = _cb[kAF].onset_END_TIME = std::min(kGReleaseLagMs / kFrameTime, _curPhonDur >> 1);
 		}
 
 		if((_prevPhonFlags & kStopF) != 0 && (_prevPhonFlags & kVoicedF) == 0 && (_curPhonFlags & kSonorant1F) != 0) {
