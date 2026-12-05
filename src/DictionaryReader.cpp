@@ -56,10 +56,12 @@ namespace SharpVox {
 			return;
 		}
 		if(dataLen < (int32_t)kHeaderSize || std::memcmp(data, "STDK", 4) != 0) {
-			throw std::runtime_error("Invalid STDICT magic");
+			_data = nullptr; // unusable, read as an empty dictionary
+			return;
 		}
 		if(ReadU16LE(data + 4) != kVersion) {
-			throw std::runtime_error("Unsupported STDICT version");
+			_data = nullptr;
+			return;
 		}
 
 		_blockSize	= data[6];
@@ -74,12 +76,14 @@ namespace SharpVox {
 			       _pointerOff <= _payloadOff && _payloadOff <= _size && _size <= (uint32_t)dataLen;
 		if(!ordered || _blockSize == 0 || _maxCodeLen == 0 || _maxCodeLen > kMaxCodeLen ||
 		   _pointerOff - _codeOff < kCtxCount * 2) {
-			throw std::runtime_error("Corrupt STDICT header");
+			_data = nullptr;
+			return;
 		}
 
 		_blockCount = count / _blockSize + (count % _blockSize != 0);
 		if(count > 0x7FFFFFFF || _blockCount > (_payloadOff - _pointerOff) / 3) {
-			throw std::runtime_error("Corrupt STDICT header");
+			_data = nullptr;
+			return;
 		}
 		_wordCount = (int32_t)count;
 	}
