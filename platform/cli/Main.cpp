@@ -35,6 +35,7 @@ static void PrintHelp() {
     printf("  -i, --input <file>     Input text file (if text not provided as argument)\n");
     printf("  -r, --rate <value>     Speech rate (default: 160)\n");
     printf("  -s, --samplerate <hz>  Output sample rate, 8000-48000 (default: 24000)\n");
+    printf("  -m, --moonbase         Render at 11025 Hz, upsample 4x to 44100 Hz by sample repetition\n");
     printf("  -v, --voice <name>     Voice preset name \xe2\x80\x94 loads voices/<name>.json, fallback to baseline/whisper builtins\n");
     printf("  -h, --help             Show this help message\n");
     printf("\n");
@@ -278,6 +279,7 @@ int main(int argc, char* argv[]) {
     int32_t rate = 160;
     int32_t sampleRate = 24000;
     std::string voicePreset = "baseline";
+    bool moonbase = false;
 
     // handle arguments so it's a proper CLI citizen
     std::vector<std::string> positionalArgs;
@@ -307,6 +309,8 @@ int main(int argc, char* argv[]) {
                     sampleRate = sr;
                 }
             }
+        } else if (arg == "-m" || arg == "--moonbase") {
+            moonbase = true;
         } else if (arg == "-v" || arg == "--voice") {
             if (++i < argc) {
                 voicePreset = ToLower(argv[i]);
@@ -358,6 +362,10 @@ int main(int argc, char* argv[]) {
 
     JapaneseTokenizer::Init();
 
+    if (moonbase) {
+        sampleRate = 11025;
+    }
+
     Asset dict = AssetArchive::Find("english.dict");
     TtsEngine* engine = nullptr;
     try {
@@ -372,8 +380,31 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
+    // Moonbase: the engine runs at 11025 Hz, every chunk is repeated 4x to 44100 Hz before the sink
+    struct MoonCtx { void (*sink)(const int16_t*, int32_t, void*); void* ctx; std::vector<int16_t> buf; };
+    MoonCtx moon {};
+    if (moonbase) {
+        sampleRate = 44100;
+    }
+
     // Feeds the sink either the fixed text or stdin lines as they arrive
     auto speakAll = [&](void (*sink)(const int16_t*, int32_t, void*), void* ctx) {
+        if (moonbase) {
+            moon.sink = sink;
+            moon.ctx = ctx;
+            ctx = &moon;
+            sink = [](const int16_t* chunk, int32_t len, void* ud) {
+                auto* m = static_cast<MoonCtx*>(ud);
+                if (len <= 0) return;
+                const int factor = 4;
+                m->buf.assign((size_t)(len - 1) * factor + 1, 0);
+                for (int32_t i = 0; i < len - 1; i++) {
+                    for (int j = 0; j < factor; j++) m->buf[(size_t)i * factor + j] = chunk[i];
+                }
+                m->buf.back() = chunk[len - 1];
+                m->sink(m->buf.data(), (int32_t)m->buf.size(), m->ctx);
+            };
+        }
         if (streamStdin) {
             std::string line;
             while (ReadStdinLine(line)) {
