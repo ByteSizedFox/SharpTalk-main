@@ -88,14 +88,9 @@ void SharpVoxSpeaker::Speak(const std::string& text,
                              void (*onBuffer)(SharpVoxSpeaker*, const int16_t*, int32_t, void*),
                              void* userdata) {
     _isSpeaking = true;
-    try {
-        SpeakCtx ctx { this, onBuffer, nullptr, userdata };
-        _engine.Speak(PrepareText(text), SpeakBufAdapter, &ctx);
-        _isSpeaking = false;
-    } catch (...) {
-        _isSpeaking = false;
-        throw;
-    }
+    SpeakCtx ctx { this, onBuffer, nullptr, userdata };
+    _engine.Speak(PrepareText(text), SpeakBufAdapter, &ctx);
+    _isSpeaking = false;
 }
 
 void SharpVoxSpeaker::SpeakWithEvents(const std::string& text,
@@ -109,14 +104,9 @@ void SharpVoxSpeaker::SpeakWithEvents(const std::string& text,
     _nextPhonemeIndex = 0;
     _nextFormantIndex = 0;
     _pollElapsed = 0.0f;
-    try {
-        SpeakCtx ctx { this, nullptr, onChunk, userdata };
-        _engine.SpeakWithEvents(PrepareText(text), SpeakChunkAdapter, &ctx);
-        _isSpeaking = false;
-    } catch (...) {
-        _isSpeaking = false;
-        throw;
-    }
+    SpeakCtx ctx { this, nullptr, onChunk, userdata };
+    _engine.SpeakWithEvents(PrepareText(text), SpeakChunkAdapter, &ctx);
+    _isSpeaking = false;
 }
 
 void SharpVoxSpeaker::PollAbsolute(float absoluteSeconds) {

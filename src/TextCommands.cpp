@@ -19,6 +19,20 @@
 
 namespace SharpVox {
 
+	// helper for manual stoi checks ig
+	static bool IsSmallInt(const std::string& s) {
+		size_t d = (!s.empty() && s[0] == '-') ? 1 : 0;
+		if(s.size() <= d || s.size() - d > 9) {
+			return false;
+		}
+		for(size_t i = d; i < s.size(); i++) {
+			if(!std::isdigit(static_cast<unsigned char>(s[i]))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	// split helper
 	static std::vector<std::string> split(const std::string& s, char delim) {
 		std::vector<std::string> tokens;
@@ -84,6 +98,9 @@ namespace SharpVox {
 			if(!std::isdigit(static_cast<unsigned char>(name[k]))) {
 				return 0;
 			}
+		}
+		if(!IsSmallInt(name.substr(pos))) {
+			return 0;
 		}
 		int32_t octave = std::stoi(name.substr(pos));
 		int32_t midi   = 12 * (octave + 1) + semitone;
@@ -453,15 +470,14 @@ namespace SharpVox {
 					if(isNum) {
 						std::vector<std::string> arglist = split(argStr, ',');
 						if(arglist.size() == 2) {
-							try {
+							if(IsSmallInt(arglist[0]) && IsSmallInt(arglist[1])) {
 								int32_t a = std::stoi(arglist[0]);
 								int32_t b = std::stoi(arglist[1]);
 								if(a > 0 && b > 0) {
 									FlushPlain();
 									segments.push_back(Segment(VoiceCommand(VoiceCommand::Kind::Tone, std::pair<uint32_t, uint32_t>(a, b))));
 								}
-							} catch(...) {
-							} // invalid, dont crash here
+							}
 						}
 					}
 				} else if(cmd[0] == 't') { // dectalk style tone alias
@@ -477,15 +493,13 @@ namespace SharpVox {
 					if(isNum) {
 						std::vector<std::string> arglist = split(args, ',');
 						if(arglist.size() == 2) {
-							try {
+							if(IsSmallInt(arglist[0]) && IsSmallInt(arglist[1])) {
 								int32_t a = std::stoi(arglist[0]);
 								int32_t b = std::stoi(arglist[1]);
 								if(a > 0 && b > 0) {
 									FlushPlain();
 									segments.push_back(Segment(VoiceCommand(VoiceCommand::Kind::Tone, std::pair<uint32_t, uint32_t>(a, b))));
 								}
-							} catch(...) {
-								// out-of-range numbers are dropped rather than fatal
 							}
 						}
 					}
@@ -500,9 +514,9 @@ namespace SharpVox {
 					}
 					if(isNum && !argStr.empty()) {
 						int32_t argVal = 0;
-						try {
+						if(IsSmallInt(argStr)) {
 							argVal = std::stoi(argStr);
-						} catch(...) {
+						} else {
 							isNum = false;
 						}
 						if(isNum) {

@@ -893,7 +893,7 @@ namespace SharpVox {
 			case kBW3:
 				return male ? Tables::GetMaleBandwidth3(phonemeId) : Tables::GetFemaleBandwidth3(phonemeId);
 			default:
-				throw std::invalid_argument("GetVoiceFormantValue: invalid block index");
+				return 0;
 		}
 	}
 
