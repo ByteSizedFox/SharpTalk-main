@@ -420,19 +420,14 @@ namespace SharpVox {
 		if(length == 0) {
 			return false;
 		}
-		// Use stof with exception handling
-		try {
-			std::size_t pos = 0;
-			std::string sub = s.substr(offset, length);
-			float	    v	= std::stof(sub, &pos);
-			if(pos != sub.size()) {
-				return false;
-			}
-			out = v;
-			return true;
-		} catch(...) {
+		std::string sub = s.substr(offset, length);
+		char*	    end = nullptr;
+		float	    v	= std::strtof(sub.c_str(), &end);
+		if(end != sub.c_str() + sub.size()) {
 			return false;
 		}
+		out = v;
+		return true;
 	}
 
 	// ClassifyPart
