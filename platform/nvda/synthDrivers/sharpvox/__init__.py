@@ -32,7 +32,7 @@ _VOICES = (
 # setting id -> (engine param, value at slider 0, value at slider 100)
 _PARAMS = {
 	"inflection": ("intonation", 0, 200),
-	"headSize": ("tract", 0.75, 1.25),
+	"headSize": ("tract", 1.25, 0.75),
 	"breathiness": ("breath", 0, 100),
 }
 
