@@ -302,6 +302,7 @@
                     <option value="44100">44100 Hz</option>
                     <option value="48000">48000 Hz</option>
                 </select>
+                <label title="Render at 11025 Hz and upsample 4x to 44100 Hz by sample repetition"><input type="checkbox" id="moonbase" onchange="moonbaseToggle(this.checked)"> MOONBASE</label>
                 <button id="downloadBtn" onclick="ui.downloadWav()">DOWNLOAD WAV</button>
                 <button onclick="ui.copyLink()">COPY LINK</button>
                 <select id="lipsyncMode" title="Lipsync style for video export">

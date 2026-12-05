@@ -21,11 +21,11 @@ worker.onmessage = ({ data }) => {
             break;
         }
         case 'initAudio':
-            window.initAudio(data.sr);
-            _pendingPlayAt = window.reserveStartTime(data.sr);
+            window.initAudio(moonbaseRate(data.sr));
+            _pendingPlayAt = window.reserveStartTime(moonbaseRate(data.sr));
             break;
         case 'playPcm':
-            window.playAudioStream(data.pcm, data.sr);
+            window.playAudioStream(moonbaseBytes(data.pcm), moonbaseRate(data.sr));
             break;
         case 'stopAudio':
             window.stopAudio();
@@ -48,7 +48,7 @@ worker.onmessage = ({ data }) => {
             window.ui?.updateAllParams(data.json);
             break;
         case 'downloadBytes':
-            window.downloadBytes(data.data, data.filename, data.mime);
+            window.downloadBytes(moonbaseWav(data.data, data.mime), data.filename, data.mime);
             break;
         case 'downloadFile':
             window.downloadFile(data.filename, data.content);
@@ -64,8 +64,8 @@ worker.onmessage = ({ data }) => {
                 pending.reject(new Error(data.error));
             } else {
                 pending.resolve({
-                    samples: new Int16Array(data.pcm.buffer, data.pcm.byteOffset, data.pcm.byteLength >> 1),
-                    sampleRate: data.sr,
+                    samples: moonbaseI16(new Int16Array(data.pcm.buffer, data.pcm.byteOffset, data.pcm.byteLength >> 1)),
+                    sampleRate: moonbaseRate(data.sr),
                     codes: JSON.parse(data.codesJson),
                     times: JSON.parse(data.timesJson),
                 });
@@ -74,7 +74,7 @@ worker.onmessage = ({ data }) => {
         }
         case 'startVideoExport':
             window.ui?.startVideoExport(
-                data.pcm, data.sr,
+                moonbaseBytes(data.pcm), moonbaseRate(data.sr),
                 data.eventsJson, data.timesJson, data.wordTimesJson,
                 data.duration, data.sourceText,
                 data.lipsyncTimesJson, data.lipsyncV1Json, data.lipsyncV2Json);
@@ -128,3 +128,71 @@ window.sharpVox = {
     },
     SetGlottalPitchShift: (enabled) => worker.postMessage({ type: 'SetGlottalPitchShift', enabled }),
 };
+
+let _moonbase = false;
+
+/**
+ * Convert a normal buffer into Moonbase Alpha
+ * @param i16 int16 buffer
+ * @returns Moonbase Alpha-ified audio
+ */
+function improveTheAudio(i16) {
+    const factor = 4;
+    if (!i16.length) return new Int16Array(0);
+
+    const out = new Float32Array((i16.length - 1) * factor + 1);
+    for (let i = 0; i < i16.length - 1; i++) {
+        const a = i16[i] / 32768;
+        const base = i * factor;
+        for (let j = 0; j < factor; j++) out[base + j] = a;
+    }
+    out[out.length - 1] = i16[i16.length - 1] / 32768;
+
+    return Int16Array.from(out, x => x * 32768);
+}
+
+window.moonbaseToggle = (on) => {
+    _moonbase = on;
+    const sel = document.getElementById('sampleRate');
+    if (sel) sel.disabled = on;
+    window.sharpVox.UpdateParam('sampleRate', on ? 11025 : (sel ? sel.value : 24000));
+};
+
+function moonbaseRate(sr) {
+    return _moonbase ? 44100 : sr;
+}
+
+function moonbaseI16(i16) {
+    return _moonbase ? improveTheAudio(i16) : i16;
+}
+
+function moonbaseBytes(bytes) {
+    if (!_moonbase) return bytes;
+    const out = improveTheAudio(new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1));
+    return new Uint8Array(out.buffer);
+}
+
+function moonbaseWav(bytes, mime) {
+    if (!_moonbase || !/wav/.test(mime || '')) return bytes;
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let p = 12;
+    while (p + 8 <= u8.length) {
+        const id = String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
+        const size = dv.getUint32(p + 4, true);
+        if (id === 'data') {
+            const pcm = improveTheAudio(new Int16Array(u8.slice(p + 8, p + 8 + size).buffer));
+            const out = new Uint8Array(44 + pcm.byteLength);
+            const o = new DataView(out.buffer);
+            out.set([82, 73, 70, 70], 0); o.setUint32(4, 36 + pcm.byteLength, true);
+            out.set([87, 65, 86, 69, 102, 109, 116, 32], 8); o.setUint32(16, 16, true);
+            o.setUint16(20, 1, true); o.setUint16(22, 1, true); o.setUint32(24, 44100, true);
+            o.setUint32(28, 88200, true); o.setUint16(32, 2, true); o.setUint16(34, 16, true);
+            out.set([100, 97, 116, 97], 36); o.setUint32(40, pcm.byteLength, true);
+            out.set(new Uint8Array(pcm.buffer), 44);
+            return out;
+        }
+        p += 8 + size + (size & 1);
+    }
+    return bytes;
+}
