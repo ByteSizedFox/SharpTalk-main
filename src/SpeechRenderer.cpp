@@ -550,6 +550,16 @@ namespace SharpVox {
 			return;
 		}
 
+		// Portuguese consonants share the transitions of the English ones at the same place
+		if(cons == _PT_DX_) {
+			cons = _DX_;
+		} else if(cons == _PT_KH_) {
+			cons = _K_;
+		}
+		if(cons < 0 || cons >= Tables::FrontLocusTableLength) {
+			return;
+		}
+
 		uint32_t vf  = PF(vow);
 		uint32_t cf  = PF(cons);
 		bool	 f2y = (vf & kYGlideStartF) != 0;
@@ -762,6 +772,10 @@ namespace SharpVox {
 			}
 		} else if(bt == kFNZType) {
 			tv = (int16_t)(((cf & kNasalF) != 0) ? _nasalTargFreq : _nasalBaseFreq);
+			if((cf & kNasalVowelF) != 0) {
+				// a nasal vowel couples the nasal cavity only partly, the zero moves part of the way
+				tv = (int16_t)(_nasalBaseFreq + (_nasalTargFreq - _nasalBaseFreq) * kNasalVowelPct / 100);
+			}
 		} else if(bt == kSourceAmpType) {
 			if(_curBlockIndex == kAV) {
 				tv = Tables::GetAmplitudeVoicing(_male, cur);
@@ -1259,7 +1273,7 @@ namespace SharpVox {
 						// IY after N opens at its full F2, a rising start reads as an L or NG release
 						headLevel = cb.curP_START_Targ;
 					}
-					if(_prevPhon == _DX_ && _curBlockIndex == kF1) {
+					if((_prevPhon == _DX_ || _prevPhon == _PT_DX_) && _curBlockIndex == kF1) {
 						// F1 jumps back as the tap releases
 						headLevel = (last + 2 * cb.curP_START_Targ) / 3;
 						headTime  = 15 / kFrameTime;
@@ -1277,9 +1291,11 @@ namespace SharpVox {
 						// slower F3 rise out of R
 						headTime = 100 / kFrameTime;
 					}
-					bool jpVowel = _curPhon >= Tables::kJapaneseBase && _curPhon < Tables::kJapaneseBase + Tables::kJapaneseCoreSize;
-					if(jpVowel) {
-						// Japanese vowels start near their target, a long glide in from the consonant sounds like a diphthong
+					bool flatVowel = _curPhon >= Tables::kJapaneseBase && _curPhon < Tables::kJapaneseBase + Tables::kJapaneseCoreSize;
+					// Portuguese vowels are flat too, the nasal glides PT_YN and PT_WN keep their movement
+					flatVowel = flatVowel || (_curPhon >= _PT_AA_ && _curPhon <= _PT_UWN_);
+					if(flatVowel) {
+						// Japanese and Portuguese vowels start near their target, a long glide in from the consonant sounds like a diphthong
 						headLevel = headLevel + (cb.curP_START_Targ - headLevel) * 3 / 4;
 						if(headTime > kFormantHeadMs / kFrameTime) headTime = kFormantHeadMs / kFrameTime;
 					}
@@ -1310,7 +1326,7 @@ namespace SharpVox {
 							int32_t vcMs = (_curBlockIndex == kF1) ? 10 : (_curBlockIndex == kF2) ? 30 : 25;
 							tailTime     = std::min(tailTime, vcMs / kFrameTime);
 						}
-						if(_nextPhon == _DX_ && _curBlockIndex == kF1) {
+						if((_nextPhon == _DX_ || _nextPhon == _PT_DX_) && _curBlockIndex == kF1) {
 							// a tap barely disturbs the vowel, F1 holds until contact
 							tailLevel = cb.curP_END_Targ;
 						}
@@ -1325,7 +1341,7 @@ namespace SharpVox {
 					} else {
 						tailTime = 0;
 					}
-					if(jpVowel) {
+					if(flatVowel) {
 						// and move only halfway toward the next sound (fitted to VOICEVOX)
 						tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) / 2;
 					}
@@ -1339,7 +1355,7 @@ namespace SharpVox {
 						// the tongue is in place when voicing starts, a glide out of the fricative reads as a schwa
 						headTime = 15 / kFrameTime;
 					}
-					if(_curPhon == _DX_ && _curBlockIndex == kF1 && headTime > 10 / kFrameTime) {
+					if((_curPhon == _DX_ || _curPhon == _PT_DX_) && _curBlockIndex == kF1 && headTime > 10 / kFrameTime) {
 						// F1 drops with the contact
 						headTime = 10 / kFrameTime;
 					}
@@ -1785,7 +1801,7 @@ namespace SharpVox {
 				ampT = cb.curP_END_Targ - 10;
 				if((_curPhonFlags & kPlosiveF) != 0) {
 					_transTime = 15 / kFrameTime;
-					if((_curPhonFlags & kStopF) != 0 || _curPhon == _DX_ || _curPhon == _QX_ || _curPhon == _DD_) {
+					if((_curPhonFlags & kStopF) != 0 || _curPhon == _DX_ || _curPhon == _PT_DX_ || _curPhon == _QX_ || _curPhon == _DD_) {
 						ampT = cb.curP_END_Targ;
 					}
 				}

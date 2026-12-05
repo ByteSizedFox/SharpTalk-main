@@ -56,6 +56,7 @@ namespace SharpVox {
 		static constexpr int16_t kNasalVoicingCut	  = 16;
 		static constexpr int16_t kFinalNasalVoicingCut	  = 8;
 		static constexpr int16_t kSyllabicNasalVoicingCut = 10;
+		static constexpr int32_t kNasalVowelPct		  = 75; // share of the nasal zero shift in a nasal vowel
 
 		// Block type constants (match Tables.ControlBlockTypeTable)
 		static constexpr int32_t kFreqType	= 0;

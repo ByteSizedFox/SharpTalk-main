@@ -164,6 +164,10 @@ namespace SharpVox {
 	}
 
 	int16_t Tables::GetNoiseIndex(int32_t id) {
+		if(id >= kPortugueseBase) {
+			int32_t local = id - kPortugueseBase;
+			return (local >= 0 && local < PortugueseNoiseIndexTableLength) ? PortugueseNoiseIndexTable[local] : (int16_t)-1;
+		}
 		return (id >= 0 && id < NoiseIndexTableLength) ? NoiseIndexTable[id] : (int16_t)-1;
 	}
 
@@ -395,6 +399,8 @@ namespace SharpVox {
 		67108925u,
 		67895734u,
 		100663734u,
+		3078u,
+		134235138u,
 	};
 
 	// MinimumDurationTable[phon] = min duration in ms
@@ -490,6 +496,8 @@ namespace SharpVox {
 		60,
 		30,
 		15,
+		20,
+		45,
 	};
 
 	// MaximumDurationTable[phon] = max duration in ms
@@ -585,6 +593,8 @@ namespace SharpVox {
 		200,
 		70,
 		70,
+		20,
+		80,
 	};
 
 	const int16_t Tables::BoundaryDurationTable[] =
@@ -704,6 +714,8 @@ namespace SharpVox {
 		2,
 		0,
 		3,
+		4,
+		4,
 	};
 
 	const int16_t Tables::BackwardRankTable[] =
@@ -798,6 +810,8 @@ namespace SharpVox {
 		2,
 		0,
 		3,
+		4,
+		4,
 	};
 
 	const int16_t Tables::DefaultTargetFrequenciesTable[] =
@@ -992,6 +1006,8 @@ namespace SharpVox {
 		18,
 		18,
 		18,
+		-3,
+		82,
 	};
 
 	const int16_t Tables::NoiseIndexTable[] =
@@ -1058,6 +1074,29 @@ namespace SharpVox {
 		-1,
 		-1,
 		-1,
+	};
+	// Portuguese vowels have no frication, PT_KH uses the velar row of K
+	const int16_t Tables::PortugueseNoiseIndexTable[] =
+	    {
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		-1,
+		288,
 	};
 
 	const int16_t Tables::MaleFormant1FrequencyTable[] =
@@ -1153,6 +1192,8 @@ namespace SharpVox {
 		340,
 		337,
 		407,
+		250,
+		350,
 	};
 
 	const int16_t Tables::MaleFormant2FrequencyTable[] =
@@ -1247,6 +1288,8 @@ namespace SharpVox {
 		1100,
 		2309,
 		1172,
+		1600,
+		1950,
 	};
 
 	const int16_t Tables::MaleFormant3FrequencyTable[] =
@@ -1341,6 +1384,8 @@ namespace SharpVox {
 		2650,
 		2656,
 		2700,
+		2600,
+		2250,
 	};
 
 	const int16_t Tables::MaleBandwidth1FrequencyTable[] =
@@ -1435,6 +1480,8 @@ namespace SharpVox {
 		55,
 		70,
 		75,
+		90,
+		200,
 	};
 
 	const int16_t Tables::MaleBandwidth2FrequencyTable[] =
@@ -1529,6 +1576,8 @@ namespace SharpVox {
 		129,
 		170,
 		100,
+		100,
+		160,
 	};
 
 	const int16_t Tables::MaleBandwidth3FrequencyTable[] =
@@ -1623,6 +1672,8 @@ namespace SharpVox {
 		135,
 		280,
 		170,
+		170,
+		280,
 	};
 
 	const int16_t Tables::MaleAmplitudeVoicingVolumeTable[] =
@@ -1717,6 +1768,8 @@ namespace SharpVox {
 		61,
 		59,
 		59,
+		28,
+		0,
 	};
 
 	const int16_t Tables::FemaleFormant1FrequencyTable[] =
@@ -1811,6 +1864,8 @@ namespace SharpVox {
 		381,
 		381,
 		441,
+		264,
+		370,
 	};
 
 	const int16_t Tables::FemaleFormant2FrequencyTable[] =
@@ -1905,6 +1960,8 @@ namespace SharpVox {
 		1166,
 		2529,
 		1391,
+		1860,
+		2372,
 	};
 
 	const int16_t Tables::FemaleFormant3FrequencyTable[] =
@@ -1999,6 +2056,8 @@ namespace SharpVox {
 		2756,
 		3075,
 		2929,
+		3000,
+		2710,
 	};
 
 	const int16_t Tables::FemaleBandwidth1FrequencyTable[] =
@@ -2093,6 +2152,8 @@ namespace SharpVox {
 		58,
 		130,
 		85,
+		100,
+		200,
 	};
 
 	const int16_t Tables::FemaleBandwidth2FrequencyTable[] =
@@ -2187,6 +2248,8 @@ namespace SharpVox {
 		135,
 		160,
 		110,
+		100,
+		160,
 	};
 
 	const int16_t Tables::FemaleBandwidth3FrequencyTable[] =
@@ -2281,6 +2344,8 @@ namespace SharpVox {
 		142,
 		230,
 		185,
+		130,
+		280,
 	};
 
 	const int16_t Tables::FemaleAmplitudeVoicingVolumeTable[] =
@@ -2375,6 +2440,8 @@ namespace SharpVox {
 		62,
 		59,
 		59,
+		28,
+		0,
 	};
 
 	const int16_t Tables::LogarithmicToLinearTable[] =

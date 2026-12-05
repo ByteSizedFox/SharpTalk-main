@@ -84,7 +84,7 @@ namespace SharpVox {
 	constexpr int16_t _Exclam_   = 70;
 	constexpr int16_t _Tilde_    = 71;
 	constexpr int16_t _Ellipsis_ = 72;
-	// brazilian Portuguese phonemes: block 94-110 (local indices 0-16 = PT_AA..PT_WN)
+	// brazilian Portuguese phonemes: block 94-112 (local indices 0-18 = PT_AA..PT_KH)
 	constexpr int16_t _PT_AA_  = 94;
 	constexpr int16_t _PT_EY_  = 95;
 	constexpr int16_t _PT_EH_  = 96;
@@ -102,6 +102,8 @@ namespace SharpVox {
 	constexpr int16_t _PT_UWN_ = 108;
 	constexpr int16_t _PT_YN_  = 109;
 	constexpr int16_t _PT_WN_  = 110;
+	constexpr int16_t _PT_DX_  = 111;
+	constexpr int16_t _PT_KH_  = 112;
 
 	// Phoneme stream opcodes, byte-typed, shared by all files that build phoneme arrays
 	constexpr uint8_t kOpStress1	= 56;

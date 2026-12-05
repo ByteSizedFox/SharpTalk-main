@@ -119,6 +119,8 @@ namespace SharpVox {
 	    /* 108 */ "PT_UWN",
 	    /* 109 */ "PT_YN",
 	    /* 110 */ "PT_WN",
+	    /* 111 */ "PT_DX",
+	    /* 112 */ "PT_KH",
 	};
 
 	// Constructor

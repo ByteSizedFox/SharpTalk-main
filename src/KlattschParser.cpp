@@ -169,6 +169,8 @@ namespace SharpVox {
 		    {_PT_UWN_, "PT_UWN"},
 		    {_PT_YN_, "PT_YN"},
 		    {_PT_WN_, "PT_WN"},
+		    {_PT_DX_, "PT_DX"},
+		    {_PT_KH_, "PT_KH"},
 		};
 		return t;
 	}
@@ -255,6 +257,8 @@ namespace SharpVox {
 		    {"PT_UWN", _PT_UWN_},
 		    {"PT_YN", _PT_YN_},
 		    {"PT_WN", _PT_WN_},
+		    {"PT_DX", _PT_DX_},
+		    {"PT_KH", _PT_KH_},
 		};
 		for(const auto& e : kTable)
 			if(code == e.k) return e.v;

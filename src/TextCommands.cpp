@@ -309,6 +309,13 @@ namespace SharpVox {
 		if(p == "pt_w~") {
 			return _PT_WN_;
 		}
+		// Portuguese tap and the velar fricative of strong r
+		if(p == "pt_dx") {
+			return _PT_DX_;
+		}
+		if(p == "pt_kh") {
+			return _PT_KH_;
+		}
 		// Silence / rest
 		if(p == "_") {
 			return _SIL_;
