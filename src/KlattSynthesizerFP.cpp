@@ -131,8 +131,7 @@ namespace SharpVox {
 
 	KlattSynthesizerFP::KlattSynthesizerFP(int32_t sampleRate) {
 		if(sampleRate < KMinSampleRate || sampleRate > KMaxSampleRate) {
-			throw std::invalid_argument(
-			    "Sample rate " + std::to_string(sampleRate) + " Hz outside supported range " + std::to_string(KMinSampleRate) + "-" + std::to_string(KMaxSampleRate) + " Hz.");
+			sampleRate = sampleRate < KMinSampleRate ? KMinSampleRate : KMaxSampleRate;
 		}
 
 		InitSinLut();
