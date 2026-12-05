@@ -17,6 +17,7 @@ you can read the Documentation [Here](DOCUMENTATION.md)
 # Languages
 1. English  
 2. Japanese
+3. Brazilian Portuguese (experimental)
 
 # contributing
 PRs are welcome
