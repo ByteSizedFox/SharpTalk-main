@@ -6,8 +6,9 @@
 
 namespace SharpVox {
 	enum class Language : uint8_t {
-		English	 = 0,
-		Japanese = 1
+		English	   = 0,
+		Japanese   = 1,
+		Portuguese = 2
 	};
 
 	// Lowercase code from [:lang xx] to a language, false if unknown
@@ -16,6 +17,8 @@ namespace SharpVox {
 			out = Language::English;
 		} else if(code == "ja" || code == "jp") {
 			out = Language::Japanese;
+		} else if(code == "pt" || code == "pt-br" || code == "ptbr") {
+			out = Language::Portuguese;
 		} else {
 			return false;
 		}

@@ -994,7 +994,7 @@ namespace SharpVox {
 			// These modes give the user direct phoneme control; any substitution would
 			// override intended phoneme identity, pitch boundaries, and durations.
 			bool isSinging = (curCtrl & kSingingPhon) != 0 || (prevCtrl & kSingingPhon) != 0;
-			if(isSinging) {
+			if(isSinging || (curCtrl & kPortugueseWord) != 0) {
 				goto STUFF_BUFF;
 			}
 

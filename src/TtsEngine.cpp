@@ -413,6 +413,7 @@ namespace SharpVox {
 				break;
 			case EmbeddedCmd::VoiceCommand::Kind::Language:
 				_language = (Language)cmd.Value;
+				_fe.Lang  = _language;
 				break;
 			case EmbeddedCmd::VoiceCommand::Kind::Custom:
 			{

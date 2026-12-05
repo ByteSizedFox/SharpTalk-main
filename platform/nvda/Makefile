@@ -27,6 +27,7 @@ LIB_SRCS := \
     $(ROOT)/src/JapaneseParser.cpp \
     $(ROOT)/src/JapaneseTokenizer.cpp \
     $(ROOT)/src/JapaneseAccent.cpp \
+    $(ROOT)/src/PortugueseParser.cpp \
     $(ROOT)/src/JapaneseDict.cpp
 
 WRAP_SRCS := \

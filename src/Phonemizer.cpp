@@ -7,6 +7,7 @@
 #include "../include/LibraryData.h"
 #include "../include/TextCommands.h"
 #include "../include/JapaneseParser.h"
+#include "../include/PortugueseParser.h"
 #include "../include/JapaneseTokenizer.h"
 #include <sstream>
 #include <algorithm>
@@ -1616,7 +1617,11 @@ namespace SharpVox {
 		tokens.insert(tokens.end(), jp.begin(), jp.end());
 	}
 
-	static std::vector<Token> TokenizeText(const std::string& s) {
+	static std::vector<Token> TokenizeText(const std::string& s, bool latin = false) {
+		auto letter = [&](size_t i) {
+			unsigned char c = (unsigned char)s[i];
+			return std::isalpha(c) || c == kSubwordJoin || (latin && (c == 0xC3 || (c & 0xC0) == 0x80));
+		};
 		std::vector<Token> out;
 		for(size_t i = 0, n = s.size(); i < n;) {
 			unsigned char c = (unsigned char)s[i];
@@ -1624,13 +1629,13 @@ namespace SharpVox {
 				size_t start = i;
 				while(i < n && std::isdigit((unsigned char)s[i])) ++i;
 				out.push_back({TokKind::Digits, (uint32_t)start, (uint32_t)(i - start)});
-			} else if(std::isalpha(c) || c == kSubwordJoin) {
+			} else if(std::isalpha(c) || c == kSubwordJoin || (latin && c == 0xC3)) {
 				size_t start = i;
-				while(i < n && (std::isalpha((unsigned char)s[i]) || s[i] == kSubwordJoin)) ++i;
+				while(i < n && letter(i)) ++i;
 				while(i < n && s[i] == '\'' &&
-				      i + 1 < n && std::isalpha((unsigned char)s[i + 1])) {
+				      i + 1 < n && letter(i + 1)) {
 					++i;
-					while(i < n && std::isalpha((unsigned char)s[i])) ++i;
+					while(i < n && letter(i)) ++i;
 				}
 				out.push_back({TokKind::Word, (uint32_t)start, (uint32_t)(i - start)});
 			} else if(c == ',' || c == ';' || c == ':') {
@@ -1790,10 +1795,11 @@ namespace SharpVox {
 
 			// Split at sentence boundaries (.!?) and clause boundaries (,;:).
 			// Each clause gets its own BackEnd.Process call so pitch resets cleanly.
-			std::string plain	    = Normalizer::Normalize(seg.plainText);
+			const bool  pt		    = Lang == Language::Portuguese;
+			std::string plain	    = pt ? seg.plainText : Normalizer::Normalize(seg.plainText);
 			size_t	    start	    = 0;
 			int32_t	    wordsSinceStart = 0;
-			auto	    toks	    = TokenizeText(plain);
+			auto	    toks	    = TokenizeText(plain, pt);
 			for(const auto& t : toks) {
 				if(t.kind == TokKind::Word || t.kind == TokKind::Digits) wordsSinceStart++;
 				// set a cap on clause length to limit how much memory is used at once
@@ -1835,8 +1841,10 @@ namespace SharpVox {
 		std::vector<PhonemeToken> tokens;
 		LastEndPunct = 0;
 
-		std::string normalized = Normalizer::Normalize(text);
-		auto	    toks       = TokenizeText(normalized);
+		// eng normalizer would turn numbers and abbreviations to english words
+		const bool  pt	       = Lang == Language::Portuguese;
+		std::string normalized = pt ? text : Normalizer::Normalize(text);
+		auto	    toks       = TokenizeText(normalized, pt);
 
 		std::vector<std::string> ctxWords;
 		for(const auto& t : toks) {
@@ -1851,7 +1859,12 @@ namespace SharpVox {
 		int32_t wordIdx = 0;
 
 		for(const auto& t : toks) {
-			if(t.kind == TokKind::Digits) {
+			if(pt && t.kind == TokKind::Digits) {
+				continue; // portuguese numbers are not read yet
+			} else if(pt && t.kind == TokKind::Word) {
+				PortugueseParser::AppendWord(tokens, normalized.substr(t.pos, t.len));
+				wordIdx++;
+			} else if(t.kind == TokKind::Digits) {
 				// too long for a cardinal, read digit by digit
 				size_t step = t.len < 16 ? t.len : 1;
 				for(uint32_t k = 0; k < t.len; k += (uint32_t)step) {
@@ -1915,8 +1928,9 @@ namespace SharpVox {
 				continue;
 			}
 
-			std::string normalized = Normalizer::Normalize(seg.plainText);
-			auto	    toks       = TokenizeText(normalized);
+			const bool  pt	       = Lang == Language::Portuguese;
+			std::string normalized = pt ? seg.plainText : Normalizer::Normalize(seg.plainText);
+			auto	    toks       = TokenizeText(normalized, pt);
 
 			// Pre-extract word list for heteronym context resolution.
 			std::vector<std::string> ctxWords;
@@ -1932,7 +1946,12 @@ namespace SharpVox {
 			int32_t wordIdx = 0;
 
 			for(const auto& t : toks) {
-				if(t.kind == TokKind::Digits) {
+				if(pt && t.kind == TokKind::Digits) {
+					continue; // portuguese numbers are not read yet
+				} else if(pt && t.kind == TokKind::Word) {
+					PortugueseParser::AppendWord(tokens, normalized.substr(t.pos, t.len));
+					wordIdx++;
+				} else if(t.kind == TokKind::Digits) {
 					// too long for a cardinal, read digit by digit
 					size_t step = t.len < 16 ? t.len : 1;
 					for(uint32_t k = 0; k < t.len; k += (uint32_t)step) {

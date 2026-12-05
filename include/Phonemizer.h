@@ -9,6 +9,7 @@
 #include "../include/AudioProcessor.h"
 #include "../include/SynthData.h"
 #include "../include/DictionaryReader.h"
+#include "../include/Language.h"
 
 namespace SharpVox {
 
@@ -28,6 +29,7 @@ namespace SharpVox {
 			   std::function<const uint8_t*(const std::string&, size_t&)> symbolsTable);
 
 		int16_t LastEndPunct;
+		Language Lang = Language::English;
 
 		// Split text into sentence/clause chunks, invoking sink(tokens, endPunct, isLast) per chunk.
 		// Streams with one-chunk lookahead so memory is bounded by the longest sentence,
