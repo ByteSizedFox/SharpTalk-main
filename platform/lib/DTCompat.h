@@ -17,7 +17,7 @@
 #define ERR_INDEX 3
 
 #ifndef DT_EXTERN
-#if defined(BLD_DECTALK_DLL) && defined(_WIN32)
+#if defined(BLD_SHARPVOX) && defined(_WIN32)
 #define DT_EXTERN extern __declspec(dllexport)
 #elif defined(_WIN32)
 #define DT_EXTERN extern __declspec(dllimport)
@@ -26,7 +26,7 @@
 #endif
 #endif
 
-#ifdef __cplusplus
+#if defined(__cplusplus) && defined(BLD_SHARPVOX)
 #include "SharpVox.h"
 
 typedef class DTHandle* DT_HANDLE;

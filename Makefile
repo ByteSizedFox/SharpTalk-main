@@ -1,6 +1,6 @@
 CXX      := g++
 # -MMD -MP emits .d header dependency files so edits to include/ trigger rebuilds
-CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Iinclude -fPIC -MMD -MP
+CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Iinclude -fPIC -MMD -MP -DBLD_SHARPVOX
 LDFLAGS  :=
 LDLIBS   := -lm
 

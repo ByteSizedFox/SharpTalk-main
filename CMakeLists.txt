@@ -11,6 +11,7 @@ list(APPEND SOURCES ${SHARPVOX_ASSETS_SOURCE})
 
 add_library(sharpvox STATIC ${SOURCES})
 add_library(sharpvox::sharpvox ALIAS sharpvox)
+target_compile_definitions(sharpvox PRIVATE BLD_SHARPVOX)
 
 target_include_directories(sharpvox PUBLIC
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
