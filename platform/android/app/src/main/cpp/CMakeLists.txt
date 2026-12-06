@@ -26,6 +26,8 @@ target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
         -DNO_FILESYSTEM
 )
 
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE BLD_SHARPVOX)
+
 target_link_libraries(${CMAKE_PROJECT_NAME}
         android
         log)
