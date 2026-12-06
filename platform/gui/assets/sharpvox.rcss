@@ -1,0 +1,296 @@
+/* Based on the RmlTest layout, flat background instead of the gradient */
+/* accent #3f35b3, hover #5a4fd6, pressed #352c99, accent text #8a82e6 (same hue, readable on the panels) */
+div, h1, p {
+	display: block;
+}
+
+body {
+	width: 100%;
+	height: 100%;
+	font-family: "JetBrains Mono";
+	font-size: 18dp;
+	color: #e8eaf0;
+	background-color: #1c1b1f;
+}
+
+div {
+	background-color: #252a3aBB;
+}
+
+#container {
+	background-color: transparent;
+	position: absolute;
+	top: 1em;
+	right: 1em;
+	bottom: 1em;
+	left: 1em;
+}
+
+#main {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 12.5em;
+	bottom: 3.5em;
+	border-radius: 15px;
+	padding: 10px;
+}
+
+#sidebar {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 3.5em;
+	width: 12em;
+	border-radius: 15px;
+	padding: 10px;
+	box-sizing: border-box;
+	overflow: hidden auto;
+	display: flex;
+	flex-direction: column;
+}
+#sidebar div {
+	background-color: transparent;
+}
+
+#statusbar {
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+	align-items: center;
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 12em;
+	height: 3em;
+	text-align: center;
+	border-radius: 15px;
+}
+
+#bottombar {
+	position: absolute;
+	display: flex;
+	flex-direction: row;
+	justify-content: flex-start;
+	align-items: center;
+	bottom: 0;
+	left: 0;
+	right: 12.5em;
+	column-gap: 0.5em;
+	height: 3em;
+	padding-left: 0.5em;
+	padding-right: 0.5em;
+	border-radius: 15px;
+}
+.nowrap {
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+#rate-value {
+	min-width: 2em;
+	width: 4.5em;
+	text-align: right;
+}
+
+textarea {
+	display: block;
+	width: 100%;
+	height: 100%;
+	box-sizing: border-box;
+	overflow: hidden auto;
+	padding: 15px;
+	background-color: #1e2230BB;
+	border-radius: 15px;
+}
+
+textarea:hover {
+	cursor: text;
+}
+
+textarea selection {
+	background-color: #3f35b3;
+	color: #ffffff;
+}
+
+/* while speaking the textarea is disabled and the selection marks the spoken word */
+textarea:disabled {
+	cursor: default;
+}
+
+scrollbarvertical {
+	width: 0.5em;
+	margin: 10px;
+}
+
+scrollbarvertical slidertrack {
+	background-color: #1b1f2c;
+	border-radius: 0.25em;
+}
+
+scrollbarvertical sliderbar {
+	width: 0.5em;
+	min-height: 2em;
+	background-color: #59617a;
+	border-radius: 0.25em;
+}
+
+scrollbarvertical sliderarrowdec,
+scrollbarvertical sliderarrowinc {
+	width: 0;
+	height: 0;
+}
+
+/* 2em tall in the 3em bar, so the 0.5em gap above and below matches the bar padding and item gap */
+button {
+	display: inline-block;
+	flex-shrink: 0;
+	height: 2em;
+	line-height: 2em;
+	padding: 0 12dp;
+	border-radius: 6dp;
+	background-color: #3f35b3;
+	cursor: pointer;
+}
+
+button:hover {
+	background-color: #5a4fd6;
+}
+
+button:active {
+	background-color: #352c99;
+}
+
+input.range {
+	display: inline-block;
+	width: 100%;
+	height: 1em;
+}
+
+input.range slidertrack {
+	height: 0.5em;
+	margin-top: 0.25em;
+	border-radius: 0.25em;
+	background-color: #59617a;
+}
+
+input.range sliderprogress {
+	height: 0.5em;
+	margin-top: 0;
+	border-radius: 0.25em 0 0 0.25em;
+	background-color: #3f35b3;
+}
+
+input.range sliderbar {
+	width: 1em;
+	height: 1em;
+	border-radius: 0.5em;
+	background-color: #ffffff;
+}
+
+input.range slidertrack, input.range sliderbar {
+	cursor: pointer;
+}
+input.range slidertrack:active, input.range sliderbar:active {
+	cursor: grab;
+}
+
+input.range sliderarrowdec,
+input.range sliderarrowinc {
+	width: 0;
+	height: 0;
+}
+
+/* sidebar contents */
+.heading {
+	font-size: 14dp;
+	color: #8c93a8;
+	margin: 10dp 0 6dp 0;
+}
+.value {
+	color: #8a82e6;
+}
+
+select {
+	display: inline-block;
+	width: 100%;
+	height: 1.6em;
+	font-size: 15dp;
+	border-radius: 6dp;
+	background-color: #1e2230BB;
+	cursor: pointer;
+}
+select:hover {
+	background-color: #2c3350;
+}
+select selectvalue {
+	width: auto;
+	height: 1.6em;
+	line-height: 1.6em;
+	margin: 0 2em 0 0.5em;
+}
+select selectarrow {
+	width: 1.6em;
+	height: 1.6em;
+	decorator: text("v" #8c93a8 center center);
+}
+select selectbox {
+	margin-top: 2dp;
+	padding: 4dp 0;
+	border-radius: 6dp;
+	background-color: #1e2230;
+}
+select selectbox option {
+	display: block;
+	padding: 3dp 0.5em;
+	cursor: pointer;
+}
+select selectbox option:hover {
+	background-color: #3f35b3;
+}
+select selectbox option:checked {
+	color: #8a82e6;
+}
+select selectbox scrollbarvertical {
+	margin: 0;
+}
+
+.option {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 8dp;
+	font-size: 15dp;
+}
+input.checkbox {
+	width: 0.9em;
+	height: 0.9em;
+	border-radius: 0.2em;
+	margin-right: 0.5em;
+	background-color: #59617a;
+	cursor: pointer;
+}
+input.checkbox:checked {
+	background-color: #3f35b3;
+}
+
+/* pushed to the bottom of the sidebar */
+#sidebar #mouth-box {
+	margin-top: auto;
+	flex-shrink: 0;
+}
+#sidebar #mouth {
+	border-radius: 10px;
+	padding: 8dp;
+	background-color: #1e2230BB;
+	text-align: center;
+}
+#viseme {
+	display: block;
+	width: 100%;
+	border-radius: 8dp;
+}
+#phoneme {
+	margin-top: 6dp;
+	font-size: 16dp;
+	color: #8a82e6;
+}
