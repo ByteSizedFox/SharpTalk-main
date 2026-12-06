@@ -17,13 +17,7 @@
 #define ERR_INDEX 3
 
 #ifndef DT_EXTERN
-#if defined(BLD_SHARPVOX) && defined(_WIN32)
-#define DT_EXTERN extern __declspec(dllexport)
-#elif defined(_WIN32)
-#define DT_EXTERN extern __declspec(dllimport)
-#else
 #define DT_EXTERN extern
-#endif
 #endif
 
 #if defined(__cplusplus) && defined(BLD_SHARPVOX)
