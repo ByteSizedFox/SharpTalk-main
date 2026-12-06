@@ -19,7 +19,6 @@
 			<div class="option"><input type="checkbox" id="scroll" checked=""/><span>Autoscroll</span></div>
 
 			<div id="mouth-box">
-				<div class="heading">Phoneme</div>
 				<div id="mouth">
 					<img id="viseme" src="visemes/sil.tga"/>
 					<div id="phoneme">SIL</div>

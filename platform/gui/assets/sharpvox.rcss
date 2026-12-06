@@ -7,21 +7,21 @@ body {
 	height: 100%;
 	font-family: "JetBrains Mono";
 	font-size: 18dp;
-	color: #e8eaf0;
-	background-color: #1c1b1f;
+	color: #1f2227;
+	background-color: #E2E4E7;
 }
 
 div {
-	background-color: #252a3aBB;
+	background-color: #ffffff;
 }
 
 #container {
 	background-color: transparent;
 	position: absolute;
-	top: 1em;
-	right: 1em;
-	bottom: 1em;
-	left: 1em;
+	top: 0.5em;
+	right: 0.5em;
+	bottom: 0.5em;
+	left: 0.5em;
 }
 
 #main {
@@ -30,7 +30,7 @@ div {
 	left: 0;
 	right: 12.5em;
 	bottom: 3.5em;
-	border-radius: 15px;
+	border-radius: 5px;
 	padding: 10px;
 }
 
@@ -40,12 +40,14 @@ div {
 	right: 0;
 	bottom: 3.5em;
 	width: 12em;
-	border-radius: 15px;
+	border-radius: 5px;
 	padding: 10px;
 	box-sizing: border-box;
 	overflow: hidden auto;
 	display: flex;
 	flex-direction: column;
+	background-color: #ffffff;
+	color: #1f2227;
 }
 #sidebar div {
 	background-color: transparent;
@@ -62,7 +64,7 @@ div {
 	width: 12em;
 	height: 3em;
 	text-align: center;
-	border-radius: 15px;
+	border-radius: 5px;
 }
 
 #bottombar {
@@ -78,7 +80,9 @@ div {
 	height: 3em;
 	padding-left: 0.5em;
 	padding-right: 0.5em;
-	border-radius: 15px;
+	border-radius: 5px;
+	background-color: #ffffff;
+	color: #1f2227;
 }
 .nowrap {
 	white-space: nowrap;
@@ -97,8 +101,9 @@ textarea {
 	box-sizing: border-box;
 	overflow: hidden auto;
 	padding: 15px;
-	background-color: #1e2230BB;
-	border-radius: 15px;
+	background-color: #ffffff;
+	color: #1f2227;
+	border-radius: 5px;
 }
 
 textarea:hover {
@@ -120,14 +125,14 @@ scrollbarvertical {
 }
 
 scrollbarvertical slidertrack {
-	background-color: #1b1f2c;
+	background-color: #e3e6ec;
 	border-radius: 0.25em;
 }
 
 scrollbarvertical sliderbar {
 	width: 0.5em;
 	min-height: 2em;
-	background-color: #59617a;
+	background-color: #6a707c;
 	border-radius: 0.25em;
 }
 
@@ -145,6 +150,7 @@ button {
 	padding: 0 12dp;
 	border-radius: 6dp;
 	background-color: #3f35b3;
+	color: #ffffff;
 	cursor: pointer;
 }
 
@@ -166,7 +172,7 @@ input.range slidertrack {
 	height: 0.5em;
 	margin-top: 0.25em;
 	border-radius: 0.25em;
-	background-color: #59617a;
+	background-color: #d7dbe4;
 }
 
 input.range sliderprogress {
@@ -181,6 +187,7 @@ input.range sliderbar {
 	height: 1em;
 	border-radius: 0.5em;
 	background-color: #ffffff;
+        border: 2px #E2E4E7;
 }
 
 input.range slidertrack, input.range sliderbar {
@@ -198,7 +205,7 @@ input.range sliderarrowinc {
 
 .heading {
 	font-size: 14dp;
-	color: #8c93a8;
+	color: #6a707c;
 	margin: 10dp 0 6dp 0;
 }
 .value {
@@ -211,11 +218,12 @@ select {
 	height: 1.6em;
 	font-size: 15dp;
 	border-radius: 6dp;
-	background-color: #1e2230BB;
+	background-color: #e3e6ec;
+	color: #1f2227;
 	cursor: pointer;
 }
 select:hover {
-	background-color: #2c3350;
+	background-color: #d7dbe4;
 }
 select selectvalue {
 	width: auto;
@@ -226,13 +234,13 @@ select selectvalue {
 select selectarrow {
 	width: 1.6em;
 	height: 1.6em;
-	decorator: text("v" #8c93a8 center center);
+	decorator: text("v" #6a707c center center);
 }
 select selectbox {
 	margin-top: 2dp;
 	padding: 4dp 0;
 	border-radius: 6dp;
-	background-color: #1e2230;
+	background-color: #ffffff;
 }
 select selectbox option {
 	display: block;
@@ -241,6 +249,7 @@ select selectbox option {
 }
 select selectbox option:hover {
 	background-color: #3f35b3;
+	color: #ffffff;
 }
 select selectbox option:checked {
 	color: #8a82e6;
@@ -261,7 +270,7 @@ input.checkbox {
 	height: 0.9em;
 	border-radius: 0.2em;
 	margin-right: 0.5em;
-	background-color: #59617a;
+	background-color: #c6cbd4;
 	cursor: pointer;
 }
 input.checkbox:checked {
@@ -275,7 +284,6 @@ input.checkbox:checked {
 #sidebar #mouth {
 	border-radius: 10px;
 	padding: 8dp;
-	background-color: #1e2230BB;
 	text-align: center;
 }
 #viseme {
