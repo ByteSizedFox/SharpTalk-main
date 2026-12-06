@@ -11,6 +11,12 @@
 #include <thread>
 #include <vector>
 
+#ifdef _WIN32
+#include <windows.h>
+#elif defined(__linux__)
+#include <unistd.h>
+#endif
+
 #include "../lib/SharpVox.h"
 #include "VoicePresets.h"
 
@@ -18,6 +24,40 @@
 #include "vendor/miniaudio.h"
 
 using namespace SharpVox;
+
+static void UseExecutableDirectory() {
+	char path[4096];
+#ifdef _WIN32
+	DWORD n = GetModuleFileNameA(NULL, path, sizeof(path));
+	if(n == 0 || n >= sizeof(path)) {
+		return;
+	}
+#elif defined(__linux__)
+	ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);
+	if(n <= 0) {
+		return;
+	}
+	path[n] = 0;
+#else
+	return;
+#endif
+	char* slash = std::strrchr(path, '/');
+#ifdef _WIN32
+	char* backslash = std::strrchr(path, '\\');
+	if(!slash || (backslash && backslash > slash)) {
+		slash = backslash;
+	}
+#endif
+	if(!slash) {
+		return;
+	}
+	*slash = 0;
+#ifdef _WIN32
+	SetCurrentDirectoryA(path);
+#else
+	chdir(path);
+#endif
+}
 
 static int volume = 50;
 
@@ -416,6 +456,8 @@ void LoadFonts() {
 }
 
 int main(int, char**) {
+	UseExecutableDirectory();
+
 	const int width = 1280, height = 720;
 	if(!Backend::Initialize("SharpVox", width, height, false)) {
 		fprintf(stderr, "could not open a window\n");

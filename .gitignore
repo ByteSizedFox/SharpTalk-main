@@ -25,6 +25,10 @@ platform/nvda/synthDrivers/sharpvox/*.dll
 
 # Platform artifacts
 build/
+platform/gui/AppDir/
+platform/gui/appimagetool
+platform/gui/SharpVox-*
+*.AppImage
 .gradle/
 .cxx/
 .externalNativeBuild/

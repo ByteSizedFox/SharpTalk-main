@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=SharpVox
+Comment=Text-to-speech with a Klatt synthesizer
+Type=Application
+Terminal=false
+Exec=sharpvox-gui
+Icon=sharpvox
+Categories=AudioVideo;Audio;Utility;
