@@ -43,6 +43,9 @@ self.onmessage = ({ data }) => {
         case 'ExportVideo':
             instance.ExportVideo(data.text);
             break;
+        case 'PhonemizeWords':
+            self.postMessage({ type: 'phonemized', requestId: data.requestId, value: instance.PhonemizeWords(data.words) });
+            break;
         case 'RenderBuffer':
             instance.RenderBuffer(data.requestId, data.text);
             break;

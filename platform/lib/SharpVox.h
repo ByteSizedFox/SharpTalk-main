@@ -40,6 +40,8 @@ public:
     // Symbolic name for a phoneme id, or nullptr if unnamed/unknown
     static const char* PhonemeName(int16_t phoneme);
 
+    std::vector<std::string> PhonemizeWord(const std::string& word) { return _engine.PhonemizeWord(word); }
+
     // Callback fired by PollAbsolute for each due phoneme event
     std::function<void(const PhonemeEvent&)> OnPhoneme;
     // additional formant callback

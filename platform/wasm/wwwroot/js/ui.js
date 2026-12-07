@@ -185,10 +185,17 @@ window.ui = {
             return;
         }
 
+        let lyricLine = '';
+        if (result.lyrics) {
+            const queries = window.MidiConverter.lyricQueries();
+            window.MidiConverter.applyLyricPhonemes(await window.sharpVox.PhonemizeWords(queries));
+            lyricLine = `\nlyrics: ${result.lyrics.syllables} syllables on channel ${result.lyrics.channel}, ${result.lyrics.sungNotes} notes sung`;
+        }
+
         window.ui._buildMidiChannelRows(result.channels);
         const summary = result.channels.map(c => `  ${c.label}`).join('\n');
         document.getElementById('toolsDiagnostics').innerText =
-            `MIDI loaded — ${result.tpb} ticks/beat, ${result.channels.length} channel(s)\n${summary}`;
+            `MIDI loaded — ${result.tpb} ticks/beat, ${result.channels.length} channel(s)${lyricLine}\n${summary}`;
         window.ui.updateStatus("midi loaded — configure channels and render");
     },
 
@@ -207,7 +214,7 @@ window.ui = {
         for (const ch of channels) {
             // Detected instruments prefill a matching voice and phoneme.
             const inst = ch.instrument;
-            const cfg = { enabled: true, phoneme: inst ? inst.phoneme : '', voice: inst ? inst.voice : '', volume: 1 };
+            const cfg = { enabled: true, phoneme: inst ? inst.phoneme : '', voice: inst ? inst.voice : '', volume: 1, lyrics: !!ch.hasLyrics };
             cfgMap.set(ch.id, cfg);
             const row = document.createElement('div');
             row.className = 'controls-row';
@@ -253,6 +260,17 @@ window.ui = {
             vol.oninput = () => { cfg.volume = vol.value / 100; volLbl.textContent = `${vol.value}%`; };
 
             row.append(en, name, ph, vo, vol, volLbl);
+            if (ch.hasLyrics) {
+                const ly = document.createElement('label');
+                ly.style.cssText = 'display:flex; align-items:center; gap:3px; color:var(--dim);';
+                ly.title = 'Sing the karaoke lyrics on this channel';
+                const lyBox = document.createElement('input');
+                lyBox.type = 'checkbox';
+                lyBox.checked = true;
+                lyBox.onchange = () => { cfg.lyrics = lyBox.checked; };
+                ly.append(lyBox, 'lyrics');
+                row.append(ly);
+            }
             box.appendChild(row);
         }
     },
@@ -352,7 +370,7 @@ window.ui = {
             const fin = window.MidiConverter.finalizeMix(mix, sampleRate);
 
             const fileName = document.getElementById('midiFileName').innerText
-                .replace(/\.midi?$/i, '').trim() || 'midi';
+                .replace(/\.(midi?|kar)$/i, '').trim() || 'midi';
             window.ui._midiResult = {
                 samples: fin.samples,
                 sampleRate,

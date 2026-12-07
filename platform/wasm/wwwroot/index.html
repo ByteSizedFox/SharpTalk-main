@@ -236,8 +236,8 @@
                     <legend>midi converter</legend>
                     <div style="display:flex; flex-direction:column; gap:8px;">
                         <div class="controls-row">
-                            <button onclick="ui.triggerFileInput('midiFile')">Select .mid file</button>
-                            <input type="file" id="midiFile" style="display:none" onchange="ui.onMidiFileSelected()" accept=".mid,.midi" />
+                            <button onclick="ui.triggerFileInput('midiFile')">Select .mid / .kar file</button>
+                            <input type="file" id="midiFile" style="display:none" onchange="ui.onMidiFileSelected()" accept=".mid,.midi,.kar" />
                             <span id="midiFileName" style="font-size:0.75rem; color:var(--dim)">no file selected</span>
                         </div>
                         <div id="midiChannels" style="display:none; flex-direction:column; gap:4px; font-size:0.8rem;"></div>

@@ -706,6 +706,26 @@ public:
         return "{\"klattsch\":\"\",\"diagnostics\":\"UST conversion is not available in the C++ build\"}";
     }
 
+    std::string PhonemizeWords(const std::string& words) {
+        std::string out, word;
+        size_t      pos = 0;
+        while(pos <= words.size()) {
+            size_t nl = words.find('\n', pos);
+            if(nl == std::string::npos) nl = words.size();
+            word = words.substr(pos, nl - pos);
+            if(!word.empty()) {
+                const std::vector<std::string> ph = _speaker.PhonemizeWord(word);
+                for(size_t i = 0; i < ph.size(); i++) {
+                    if(i) out += ' ';
+                    out += ph[i];
+                }
+            }
+            out += '\n';
+            pos = nl + 1;
+        }
+        return out;
+    }
+
 private:
     SharpVoxSpeaker _speaker;
     int   _sampleRate   = 24000;
@@ -839,6 +859,7 @@ EMSCRIPTEN_BINDINGS(sharpvox_interop) {
         .function("GetCustomString", &SharpVoxInterop::GetCustomString)
         .function("HandleImport",    &SharpVoxInterop::HandleImport)
         .function("ConvertUst",      &SharpVoxInterop::ConvertUst)
+        .function("PhonemizeWords",  &SharpVoxInterop::PhonemizeWords)
         .function("ExportVideo",     &SharpVoxInterop::ExportVideo)
         .function("RenderBuffer",    &SharpVoxInterop::RenderBuffer)
 #ifdef SHARPVOX_SAMPLED_GLOT

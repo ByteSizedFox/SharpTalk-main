@@ -8,6 +8,7 @@ let _glotSrcRate = 0;
 let _pendingCustomString = null;
 let _renderSeq = 0;
 const _pendingRenders = new Map();
+const _pendingPhonemize = new Map();
 
 worker.onmessage = ({ data }) => {
     switch (data.type) {
@@ -56,6 +57,13 @@ worker.onmessage = ({ data }) => {
         case 'customString':
             if (_pendingCustomString) { _pendingCustomString(data.value); _pendingCustomString = null; }
             break;
+        case 'phonemized': {
+            const resolve = _pendingPhonemize.get(data.requestId);
+            if (!resolve) break;
+            _pendingPhonemize.delete(data.requestId);
+            resolve(data.value.split('\n').map(l => l.trim() ? l.trim().split(/\s+/) : []));
+            break;
+        }
         case 'renderResult': {
             const pending = _pendingRenders.get(data.requestId);
             if (!pending) break;
@@ -94,6 +102,11 @@ window.sharpVox = {
     DownloadWav:     (text)                        => worker.postMessage({ type: 'DownloadWav', text }),
     AuditionPhoneme: (code)                        => worker.postMessage({ type: 'AuditionPhoneme', code }),
     ExportVideo:     (text)                        => worker.postMessage({ type: 'ExportVideo', text }),
+    PhonemizeWords:  (words)                       => new Promise(resolve => {
+        const requestId = ++_renderSeq;
+        _pendingPhonemize.set(requestId, resolve);
+        worker.postMessage({ type: 'PhonemizeWords', requestId, words: words.map(w => w.replace(/\n/g, ' ')).join('\n') });
+    }),
     RenderBuffer:    (text)                        => new Promise((resolve, reject) => {
         const requestId = ++_renderSeq;
         _pendingRenders.set(requestId, { resolve, reject });

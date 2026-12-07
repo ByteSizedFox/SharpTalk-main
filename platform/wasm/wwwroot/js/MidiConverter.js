@@ -83,6 +83,10 @@
           for (let i = 0; i < mlen && pos + i < view.byteLength; i++) text += String.fromCharCode(view.getUint8(pos + i));
           text = text.replace(/[^\x20-\x7e]/g, '').trim();
           if (text) events.push({ absTime, type: 'name', text });
+        } else if ((metaType === 0x01 || metaType === 0x05) && mlen > 0) {
+          let text = '';
+          for (let i = 0; i < mlen && pos + i < view.byteLength; i++) text += String.fromCharCode(view.getUint8(pos + i));
+          events.push({ absTime, type: metaType === 0x05 ? 'lyric' : 'text', text });
         }
         pos += mlen;
 
@@ -170,6 +174,7 @@
 
     const allEvents = [];
     const chNames = new Map();
+    const trackTexts = [];
     let pos = 8 + headerLen;
     for (let t = 0; t < ntrks; t++) {
       if (pos + 8 > view.byteLength) break;
@@ -188,6 +193,7 @@
             for (const n of names) if (!list.includes(n)) list.push(n);
           }
         }
+        trackTexts.push(evs.filter(e => e.type === 'lyric' || e.type === 'text'));
         allEvents.push(...evs);
       }
       pos += tlen;
@@ -240,7 +246,198 @@
 
     for (const evs of chEvents.values()) evs.sort((a, b) => a.startTick - b.startTick);
 
-    return { tpb, tempoMap, chEvents, firstProgram, chNames };
+    const lyrics = attachLyrics(pickSyllables(trackTexts), chEvents, tpb);
+    return { tpb, tempoMap, chEvents, firstProgram, chNames, lyrics };
+  }
+
+  function pickSyllables(trackTexts) {
+    let best = null, kind = null;
+    for (const k of ['lyric', 'text']) {
+      for (const evs of trackTexts) {
+        const list = evs.filter(e => e.type === k && !e.text.startsWith('@'));
+        if (list.length >= 8 && (!best || list.length > best.length)) { best = list; kind = k; }
+      }
+      if (best) break;
+    }
+    if (!best) return [];
+    const syllables = [];
+    let newWord = true;
+    for (const e of best) {
+      let t = e.text;
+      if (kind === 'text' && /^[\s\/\\]/.test(t)) newWord = true;
+      const core = t.replace(/[^A-Za-z\u00C0-\u00FF']/g, '').replace(/^'+|'+$/g, '');
+      if (core) {
+        syllables.push({ tick: e.absTime, text: core, newWord });
+        newWord = false;
+      }
+      if (kind === 'lyric') newWord = !/-\s*$/.test(t);
+      else if (/[\s\/\\]$/.test(t)) newWord = true;
+    }
+    return syllables;
+  }
+
+  function attachLyrics(syllables, chEvents, tpb) {
+    if (!syllables.length) return null;
+    const tol = Math.max(1, Math.round(tpb / 16));
+    let channel = -1, bestHits = 0;
+    for (const [ch, evs] of chEvents.entries()) {
+      if (ch === 9) continue;
+      const onsets = evs.map(e => e.startTick);
+      let hits = 0, j = 0;
+      for (const syl of syllables) {
+        while (j < onsets.length && onsets[j] < syl.tick - tol) j++;
+        if (j < onsets.length && onsets[j] <= syl.tick + tol) hits++;
+      }
+      if (hits > bestHits) { bestHits = hits; channel = ch; }
+    }
+    if (channel < 0 || bestHits < syllables.length / 2) return null;
+
+    const groups = [];
+    for (const ev of chEvents.get(channel)) {
+      const g = groups[groups.length - 1];
+      if (g && g.tick === ev.startTick) { g.evs.push(ev); g.end = Math.max(g.end, ev.endTick); }
+      else groups.push({ tick: ev.startTick, end: ev.endTick, evs: [ev] });
+    }
+    let gi = 0, sung = 0;
+    for (let si = 0; si < syllables.length; si++) {
+      while (gi < groups.length && groups[gi].tick < syllables[si].tick - tol) gi++;
+      if (gi >= groups.length || groups[gi].tick > syllables[si].tick + tol) continue;
+      const nextTick = si + 1 < syllables.length ? syllables[si + 1].tick - tol : Infinity;
+      let last = gi;
+      while (last + 1 < groups.length && groups[last + 1].tick < nextTick &&
+             groups[last + 1].tick <= groups[last].end + Math.round(tpb / 8)) last++;
+      for (let g = gi; g <= last; g++) {
+        const part = gi === last ? 'only' : g === gi ? 'first' : g === last ? 'last' : 'mid';
+        for (const ev of groups[g].evs) { ev.lyric = { syl: si, part }; sung++; }
+      }
+      gi = last + 1;
+    }
+    return { channel, syllables, sungNotes: sung };
+  }
+
+  const NUCLEI = new Set([
+    'IY', 'IH', 'EH', 'AE', 'AA', 'AO', 'AH', 'UH', 'UW', 'ER', 'AY', 'AW', 'EY',
+    'OW', 'OY', 'AX', 'IX', 'YU', 'EL', 'EN',
+  ]);
+
+  const ONSET2 = new Set(['S P', 'S T', 'S K', 'S M', 'S N', 'S L', 'S W', 'P R', 'B R', 'T R', 'D R',
+    'K R', 'G R', 'F R', 'TH R', 'SH R', 'P L', 'B L', 'K L', 'G L', 'F L', 'T W', 'K W', 'D W']);
+
+  function lyricQueries() {
+    const lyr = _parsed && _parsed.lyrics;
+    if (!lyr) return [];
+    const words = [];
+    for (const syl of lyr.syllables) {
+      if (syl.newWord || !words.length) words.push([]);
+      words[words.length - 1].push(syl);
+    }
+    lyr.words = words;
+    return words.map(w => w.map(s => s.text).join('')).concat(lyr.syllables.map(s => s.text));
+  }
+
+  function applyLyricPhonemes(results) {
+    const lyr = _parsed && _parsed.lyrics;
+    if (!lyr || !lyr.words) return;
+    const nw = lyr.words.length;
+    let sylIndex = 0;
+    lyr.words.forEach((word, wi) => {
+      const ph = (results[wi] || []).map(p => p.toUpperCase());
+      const nuc = [];
+      ph.forEach((p, k) => { if (NUCLEI.has(p)) nuc.push(k); });
+      if (nuc.length === word.length) {
+        let start = 0;
+        for (let k = 0; k < word.length; k++) {
+          let end = ph.length;
+          if (k + 1 < word.length) {
+            const cons = ph.slice(nuc[k] + 1, nuc[k + 1]);
+            const n = cons.length;
+            const onset = n === 0 ? 0 : n >= 2 && ONSET2.has(cons[n - 2] + ' ' + cons[n - 1]) ? 2 : 1;
+            end = nuc[k + 1] - onset;
+          }
+          word[k].phonemes = ph.slice(start, end);
+          start = end;
+        }
+      } else {
+        for (let k = 0; k < word.length; k++) {
+          word[k].phonemes = (results[nw + sylIndex + k] || []).map(p => p.toUpperCase());
+        }
+      }
+      sylIndex += word.length;
+    });
+  }
+
+  const LEGATO_GAP_MS = 300;
+
+  function shapeLyricVoice(notes) {
+    const minMs = seq => seqMinUnits(seq) * UNIT_REQUEST_MS;
+    for (let i = 0; i + 1 < notes.length; i++) {
+      const a = notes[i], b = notes[i + 1];
+      if (!a.fixed && a.phoneme && b.phoneme && b.startMs - a.endMs <= LEGATO_GAP_MS) a.endMs = Math.max(a.endMs, b.startMs);
+    }
+    for (let i = 1; i < notes.length; i++) {
+      const a = notes[i - 1], b = notes[i];
+      if (a.fixed || b.fixed || !a.phoneme || !b.phoneme || a.endMs < b.startMs) continue;
+      const seq = phonemeSeq(b.phoneme);
+      const v = seq.findIndex(p => NUCLEI.has(phonemeBase(p)));
+      if (v <= 0) continue;
+      const prev = phonemeSeq(a.phoneme);
+      const room = b.startMs - a.startMs;
+      let k = v;
+      while (k > 0 && minMs(prev.concat(seq.slice(0, k))) > room) k--;
+      if (k === 0) continue;
+      a.phoneme = prev.concat(seq.slice(0, k)).join(' ');
+      a.movedTail = k;
+      b.phoneme = seq.slice(k).join(' ');
+    }
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes[i];
+      if (!n.phoneme || n.fixed) continue;
+      const room = i + 1 < notes.length ? notes[i + 1].startMs - n.startMs : Infinity;
+      let seq = phonemeSeq(n.phoneme);
+      while (seq.length > 1 && minMs(seq) > room) {
+        const v = seq.findIndex(p => NUCLEI.has(phonemeBase(p)));
+        if (v < 0 || v < seq.length - 1) seq = seq.slice(0, -1);
+        else seq = seq.slice(1);
+      }
+      n.phoneme = seq.join(' ');
+    }
+  }
+
+  function shapeLyricVoices(voices) {
+    shapeLyricVoice(voices[0]);
+    const lead = new Map(voices[0].map((n, i) => [Math.round(n.startMs), i]));
+    for (const notes of voices.slice(1)) {
+      notes.forEach((n, i) => {
+        const ci = lead.get(Math.round(n.startMs));
+        if (ci === undefined || !n.phoneme) return;
+        const c = voices[0][ci];
+        let seq = phonemeSeq(c.phoneme);
+        const next = notes[i + 1], cNext = voices[0][ci + 1];
+        if (c.movedTail && !(next && cNext && Math.round(next.startMs) === Math.round(cNext.startMs))) {
+          seq = seq.slice(0, seq.length - c.movedTail);
+        }
+        n.phoneme = seq.join(' ');
+        n.endMs = i + 1 < notes.length ? Math.min(c.endMs, notes[i + 1].startMs) : c.endMs;
+        n.fixed = true;
+      });
+      shapeLyricVoice(notes);
+    }
+  }
+
+  function lyricPhoneme(lyric) {
+    const lyr = _parsed && _parsed.lyrics;
+    const syl = lyr && lyr.syllables[lyric.syl];
+    const seq = syl && syl.phonemes;
+    if (!seq || !seq.length) return null;
+    const v = seq.findIndex(p => NUCLEI.has(p));
+    let part;
+    if (lyric.part === 'only') part = seq;
+    else if (v < 0) part = lyric.part === 'first' ? seq : [seq[seq.length - 1]];
+    else if (lyric.part === 'first') part = seq.slice(0, v + 1);
+    else if (lyric.part === 'mid') part = [seq[v]];
+    else part = seq.slice(v);
+    const wordStart = syl.newWord && (lyric.part === 'only' || lyric.part === 'first');
+    return part.map((p, k) => (k === 0 && wordStart ? p : '-' + p)).join(' ');
   }
 
   // Voice splitting
@@ -252,6 +449,7 @@
       vel: ev.vel,
       mod: ev.mod,
       gain: ev.gain !== undefined ? ev.gain : 1,
+      lyric: ev.lyric,
       startMs: ticksToMs(0, ev.startTick, tempoMap, tpb),
       endMs: ticksToMs(0, ev.endTick, tempoMap, tpb),
     }));
@@ -266,7 +464,8 @@
       let placed = false;
       for (const v of voices) {
         const last = v[v.length - 1];
-        if (n.startMs - last.startMs < minAdvanceMs) continue;
+        const minAdv = typeof minAdvanceMs === 'function' ? minAdvanceMs(last) : minAdvanceMs;
+        if (n.startMs - last.startMs < minAdv) continue;
         const overlapMs = last.endMs - n.startMs;
         if (overlapMs <= 0) {
           v.push(n);
@@ -351,8 +550,8 @@
 
   // Bare phoneme name of a token, without stress marks or pitch suffixes.
   function phonemeBase(tok) {
-    const m = /^[A-Z_]+/.exec(tok);
-    return m ? m[0].replace(/_+$/, '') : tok;
+    const m = /^[-^]?([A-Z_]+)/.exec(tok);
+    return m ? m[1].replace(/_+$/, '') : tok;
   }
 
   // Split a phoneme string like "LX AA" into its tokens.
@@ -590,12 +789,15 @@
           label: `Channel ${ch}${ch === 9 ? ' [drums]' : ''} — ${evs.length} notes, start +${(startMs/1000).toFixed(2)}s, span ~${(durMs/1000).toFixed(2)}s`,
           noteCount: evs.length,
           defaultPhoneme: vowelForChannel(ch),
+          hasLyrics: !!(_parsed.lyrics && _parsed.lyrics.channel === ch),
           instrument: global.MidiInstruments
             ? global.MidiInstruments.detect(ch, _parsed.firstProgram.get(ch), _parsed.chNames.get(ch))
             : null,
         });
       }
-      return { channels, tpb: _parsed.tpb };
+      const lyr = _parsed.lyrics;
+      const lyrics = lyr ? { channel: lyr.channel, syllables: lyr.syllables.length, sungNotes: lyr.sungNotes } : null;
+      return { channels, tpb: _parsed.tpb, lyrics };
     } catch (e) {
       _parsed = null;
       return { error: e.message, channels: [] };
@@ -622,9 +824,18 @@
       const volume = cfg.volume === undefined ? 1 : Math.max(0, cfg.volume);
       // No space after the command: the engine reads "] " as a clause end and adds a delay.
       const prefix = voiceName ? `[:voice ${voiceName}]` : '';
-      const minAdvanceMs = seqMinUnits(phonemeSeq(chPhoneme)) * UNIT_REQUEST_MS;
       const notes = enrichNotes(evs, _parsed.tempoMap, _parsed.tpb);
-      splitIntoVoices(notes, minAdvanceMs).forEach((voiceNotes, vi) => {
+      if (cfg.lyrics) {
+        for (const n of notes) if (n.lyric) n.phoneme = lyricPhoneme(n.lyric) || undefined;
+      }
+      const minAdvanceMs = n => {
+        const seq = phonemeSeq(n.phoneme || chPhoneme);
+        const v = seq.findIndex(p => NUCLEI.has(phonemeBase(p)));
+        return (n.phoneme ? minDurationUnits(seq[v >= 0 ? v : seq.length - 1]) : seqMinUnits(seq)) * UNIT_REQUEST_MS;
+      };
+      const split = splitIntoVoices(notes, minAdvanceMs);
+      if (cfg.lyrics) shapeLyricVoices(split);
+      split.forEach((voiceNotes, vi) => {
         const layout = layoutVoice(voiceNotes, chPhoneme, sampleRate);
         voices.push({
           channel: ch,
@@ -685,6 +896,8 @@
 
   global.MidiConverter = {
     parse,
+    lyricQueries,
+    applyLyricPhonemes,
     buildVoices,
     tokensFileText,
     accumulateWithGain,
