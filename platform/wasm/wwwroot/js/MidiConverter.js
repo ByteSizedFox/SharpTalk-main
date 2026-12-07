@@ -56,6 +56,13 @@
     return NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1);
   }
 
+  function decodeText(bytes) {
+    for (const enc of ['utf-8', 'shift_jis']) {
+      try { return new TextDecoder(enc, { fatal: true }).decode(bytes); } catch (e) { }
+    }
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+
   function parseTrack(view, start, len) {
     const events = [];
     let pos = start, absTime = 0, lastStatus = 0;
@@ -84,9 +91,7 @@
           text = text.replace(/[^\x20-\x7e]/g, '').trim();
           if (text) events.push({ absTime, type: 'name', text });
         } else if ((metaType === 0x01 || metaType === 0x05) && mlen > 0) {
-          let text = '';
-          for (let i = 0; i < mlen && pos + i < view.byteLength; i++) text += String.fromCharCode(view.getUint8(pos + i));
-          events.push({ absTime, type: metaType === 0x05 ? 'lyric' : 'text', text });
+          events.push({ absTime, type: metaType === 0x05 ? 'lyric' : 'text', text: decodeText(new Uint8Array(view.buffer, view.byteOffset + pos, Math.min(mlen, view.byteLength - pos))) });
         }
         pos += mlen;
 
@@ -265,7 +270,7 @@
     for (const e of best) {
       let t = e.text;
       if (kind === 'text' && /^[\s\/\\]/.test(t)) newWord = true;
-      const core = t.replace(/[^A-Za-z\u00C0-\u00FF']/g, '').replace(/^'+|'+$/g, '');
+      const core = t.replace(/[^\p{L}\p{M}']/gu, '').replace(/^'+|'+$/g, '');
       if (core) {
         syllables.push({ tick: e.absTime, text: core, newWord });
         newWord = false;
@@ -317,13 +322,15 @@
 
   const NUCLEI = new Set([
     'IY', 'IH', 'EH', 'AE', 'AA', 'AO', 'AH', 'UH', 'UW', 'ER', 'AY', 'AW', 'EY',
-    'OW', 'OY', 'AX', 'IX', 'YU', 'EL', 'EN',
+    'OW', 'OY', 'AX', 'IX', 'YU', 'EL', 'EN', 'JP_A', 'JP_I', 'JP_U', 'JP_E', 'JP_O',
+    'PT_AA', 'PT_EY', 'PT_EH', 'PT_IY', 'PT_OW', 'PT_AO', 'PT_UW', 'PT_AX', 'PT_IH', 'PT_UH',
+    'PT_AXN', 'PT_EYN', 'PT_IYN', 'PT_OWN', 'PT_UWN',
   ]);
 
   const ONSET2 = new Set(['S P', 'S T', 'S K', 'S M', 'S N', 'S L', 'S W', 'P R', 'B R', 'T R', 'D R',
     'K R', 'G R', 'F R', 'TH R', 'SH R', 'P L', 'B L', 'K L', 'G L', 'F L', 'T W', 'K W', 'D W']);
 
-  function lyricQueries() {
+  function lyricQueries(lang) {
     const lyr = _parsed && _parsed.lyrics;
     if (!lyr) return [];
     const words = [];
@@ -332,7 +339,8 @@
       words[words.length - 1].push(syl);
     }
     lyr.words = words;
-    return words.map(w => w.map(s => s.text).join('')).concat(lyr.syllables.map(s => s.text));
+    const tag = lang ? `[:lang ${lang}] ` : '';
+    return words.map(w => tag + w.map(s => s.text).join('')).concat(lyr.syllables.map(s => tag + s.text));
   }
 
   function applyLyricPhonemes(results) {
@@ -546,6 +554,8 @@
   const VOWELS = new Set([
     'IY', 'IH', 'EH', 'AE', 'AA', 'AO', 'AH', 'UH', 'UW', 'ER', 'AY', 'AW', 'EY',
     'OW', 'OY', 'AX', 'IX', 'YU', 'RX', 'JP_A', 'JP_I', 'JP_U', 'JP_E', 'JP_O',
+    'PT_AA', 'PT_EY', 'PT_EH', 'PT_IY', 'PT_OW', 'PT_AO', 'PT_UW', 'PT_AX', 'PT_IH', 'PT_UH',
+    'PT_AXN', 'PT_EYN', 'PT_IYN', 'PT_OWN', 'PT_UWN',
   ]);
 
   // Bare phoneme name of a token, without stress marks or pitch suffixes.
@@ -808,7 +818,7 @@
   // channel id to { enabled, phoneme, voice, volume }; channels missing from
   // it or disabled are skipped. Each voice is a self-contained token stream
   // from t=0 with exact engine onsets for the per-note gain envelope.
-  function buildVoices(channelCfg, sampleRate) {
+  function buildVoices(channelCfg, sampleRate, lang) {
     if (!_parsed) return null;
 
     const voices = [];
@@ -823,7 +833,7 @@
       const voiceName = cfg.voice || '';
       const volume = cfg.volume === undefined ? 1 : Math.max(0, cfg.volume);
       // No space after the command: the engine reads "] " as a clause end and adds a delay.
-      const prefix = voiceName ? `[:voice ${voiceName}]` : '';
+      const prefix = (voiceName ? `[:voice ${voiceName}]` : '') + (lang ? `[:lang ${lang}]` : '');
       const notes = enrichNotes(evs, _parsed.tempoMap, _parsed.tpb);
       if (cfg.lyrics) {
         for (const n of notes) if (n.lyric) n.phoneme = lyricPhoneme(n.lyric) || undefined;

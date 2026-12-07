@@ -241,6 +241,11 @@ namespace SharpVox {
 		    {"U", _JP_U_},
 		    {"E", _JP_E_},
 		    {"O", _JP_O_},
+		    {"JP_A", _JP_A_},
+		    {"JP_I", _JP_I_},
+		    {"JP_U", _JP_U_},
+		    {"JP_E", _JP_E_},
+		    {"JP_O", _JP_O_},
 		    {"PT_AA", _PT_AA_},
 		    {"PT_EY", _PT_EY_},
 		    {"PT_EH", _PT_EH_},
@@ -561,7 +566,9 @@ namespace SharpVox {
 				pos++;
 			}
 			size_t codeStart = pos;
-			while(pos < part.size() && std::isupper(static_cast<unsigned char>(part[pos]))) {
+			while(pos < part.size() && (std::isupper(static_cast<unsigned char>(part[pos])) ||
+						    (part[pos] == '_' && pos > codeStart && pos + 1 < part.size() &&
+						     std::isupper(static_cast<unsigned char>(part[pos + 1]))))) {
 				pos++;
 			}
 			if(pos > codeStart) {

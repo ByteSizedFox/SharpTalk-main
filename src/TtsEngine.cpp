@@ -42,21 +42,34 @@ namespace SharpVox {
 
 	std::vector<std::string> TtsEngine::PhonemizeWord(const std::string& word) {
 		std::vector<std::string> result;
-		_fe.TextToSentenceTokens(word, [&](const std::vector<PhonemeToken>& tokens, int16_t, bool) {
-			for(const auto& tok : tokens) {
-				if(tok.Phon == _SIL_) {
-					continue;
+		const Language		 savedLang = _language;
+		const auto&		 names	   = KlattschParser::GetPhonemeNamesTable();
+		for(const auto& seg : EmbeddedCmd::ParseSegments(word, &_klattsch)) {
+			if(seg.IsCommand()) {
+				if(seg.cmd.Type == EmbeddedCmd::VoiceCommand::Kind::Language) {
+					ApplyCommand(seg.cmd);
 				}
-				const char* name = AudioProcessor::PhonemeNamesTable[tok.Phon];
-				if(name != nullptr) {
-					std::string nameStr = name;
+				continue;
+			}
+			if(seg.IsKlattsch() || seg.IsSinging()) {
+				continue;
+			}
+			_fe.TextToSentenceTokens(seg.plainText, [&](const std::vector<PhonemeToken>& tokens, int16_t, bool) {
+				for(const auto& tok : tokens) {
+					const auto it = names.find(tok.Phon);
+					if(tok.Phon == _SIL_ || it == names.end()) {
+						continue;
+					}
+					std::string nameStr = it->second;
 					for(char& c : nameStr) {
 						c = (char)std::tolower((unsigned char)c);
 					}
 					result.push_back(nameStr);
 				}
-			}
-		});
+			});
+		}
+		_language = savedLang;
+		_fe.Lang  = savedLang;
 		return result;
 	}
 

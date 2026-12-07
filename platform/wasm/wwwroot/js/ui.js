@@ -186,9 +186,9 @@ window.ui = {
         }
 
         let lyricLine = '';
+        window.ui._midiHasLyrics = !!result.lyrics;
         if (result.lyrics) {
-            const queries = window.MidiConverter.lyricQueries();
-            window.MidiConverter.applyLyricPhonemes(await window.sharpVox.PhonemizeWords(queries));
+            await window.ui._phonemizeMidiLyrics();
             lyricLine = `\nlyrics: ${result.lyrics.syllables} syllables on channel ${result.lyrics.channel}, ${result.lyrics.sungNotes} notes sung`;
         }
 
@@ -197,6 +197,21 @@ window.ui = {
         document.getElementById('toolsDiagnostics').innerText =
             `MIDI loaded — ${result.tpb} ticks/beat, ${result.channels.length} channel(s)${lyricLine}\n${summary}`;
         window.ui.updateStatus("midi loaded — configure channels and render");
+    },
+
+    _midiHasLyrics: false,
+
+    _midiLang: () => document.getElementById('midiLang')?.value || 'en',
+
+    _phonemizeMidiLyrics: async () => {
+        const queries = window.MidiConverter.lyricQueries(window.ui._midiLang());
+        window.MidiConverter.applyLyricPhonemes(await window.sharpVox.PhonemizeWords(queries));
+    },
+
+    onMidiLangChanged: async () => {
+        if (!window.ui._midiHasLyrics) return;
+        await window.ui._phonemizeMidiLyrics();
+        window.ui.updateStatus(`lyrics phonemized as ${window.ui._midiLang()}`);
     },
 
     // Per-channel render settings keyed by channel id: enabled, phoneme
@@ -323,7 +338,7 @@ window.ui = {
         if (window.ui._midiBusy) return;
         const sampleRate = parseInt(document.getElementById('sampleRate')?.value) || 24000;
 
-        const job = window.MidiConverter.buildVoices(window.ui._midiChannelCfg, sampleRate);
+        const job = window.MidiConverter.buildVoices(window.ui._midiChannelCfg, sampleRate, window.ui._midiLang());
         if (!job) {
             window.ui.updateStatus("no midi file loaded or no channels enabled");
             return;

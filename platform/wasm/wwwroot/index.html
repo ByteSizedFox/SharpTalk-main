@@ -239,6 +239,11 @@
                             <button onclick="ui.triggerFileInput('midiFile')">Select .mid / .kar file</button>
                             <input type="file" id="midiFile" style="display:none" onchange="ui.onMidiFileSelected()" accept=".mid,.midi,.kar" />
                             <span id="midiFileName" style="font-size:0.75rem; color:var(--dim)">no file selected</span>
+                            <select id="midiLang" title="Lyrics language" onchange="ui.onMidiLangChanged()">
+                                <option value="en">English</option>
+                                <option value="pt">Portuguese</option>
+                                <option value="ja">Japanese</option>
+                            </select>
                         </div>
                         <div id="midiChannels" style="display:none; flex-direction:column; gap:4px; font-size:0.8rem;"></div>
                         <button class="speak-btn" onclick="ui.renderMidi()">RENDER</button>
