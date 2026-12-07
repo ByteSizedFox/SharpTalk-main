@@ -194,6 +194,7 @@ namespace SharpVox {
 		FillPitchBuf();
 		StartNewPitchClause();
 		InsertPlosiveRelease();
+		InsertClusterVowel();
 
 		return BuildClausePlan();
 	}
@@ -1308,7 +1309,7 @@ namespace SharpVox {
 
 	bool AudioProcessor::VowelAt(int32_t i) {
 		int16_t p = GetPhon2(i);
-		return (p >= _IY_ && p <= _UR_) || p == _EL_ || p == _EN_;
+		return (p >= _IY_ && p <= _UR_) || p == _EL_ || p == _EN_ || (p >= _PT_AA_ && p <= _PT_UWN_);
 	}
 
 	bool AudioProcessor::WordStartAt(int32_t i) {
@@ -1355,6 +1356,9 @@ namespace SharpVox {
 		const bool    nextV   = VowelAt(i + 1);
 		const bool    nextNew = WordStartAt(i + 1);
 
+		if(vowel && GetPhon2(i) >= _PT_AA_) {
+			return PortugueseVowelMs(GetPhon2(i), StressOf(GetCtrl2(i)) != 0, phrase, toPause);
+		}
 		if(vowel) {
 			int32_t before = start ? (SilentAt(i - 1) ? 0 : prevV ? 1 : 2) : prevV ? 3 : 4 + (int32_t)MannerOf(GetPhon2(i - 1));
 			if(!start && !prevV && MannerOf(GetPhon2(i - 1)) == kNoManner) {
@@ -1414,6 +1418,29 @@ namespace SharpVox {
 				    Tables::ConsonantDurationBefore[group][prev] + Tables::ConsonantDurationStress[group][stressNext][stressPrev] +
 				    Tables::ConsonantDurationPhrase[phrase][rhyme ? 1 : 0][manner] + Tables::ConsonantDurationWord[wordType];
 		return std::exp(Tables::kConsonantDurationBase + sum * 0.01);
+	}
+
+	// intrinsic length times stress, nasality and nearness to pause
+	double AudioProcessor::PortugueseVowelMs(int16_t phon, bool stressed, int32_t phrase, int32_t toPause) {
+		constexpr double kUn = 57.2, kSt = 72.6, kFin = 1.6, kFinU = 1.3, kNas = 1.2;
+		double intrinsic = 1.0;
+		if(phon == _PT_AA_ || phon == _PT_AXN_) {
+			intrinsic = 1.1;
+		} else if(phon == _PT_IY_ || phon == _PT_UW_ || phon == _PT_IYN_ || phon == _PT_UWN_) {
+			intrinsic = 0.95;
+		} else if(phon == _PT_AX_ || phon == _PT_IH_ || phon == _PT_UH_) {
+			intrinsic = 0.85;
+		}
+		double ms = (stressed ? kSt : kUn) * intrinsic;
+		if(phon >= _PT_AXN_ && phon <= _PT_UWN_) {
+			ms *= kNas;
+		}
+		if(stressed && toPause <= 1 && phrase > 0) {
+			ms *= kFin; // last stressed vowel before pause
+		} else if(!stressed && phrase == 2) {
+			ms *= kFinU; // post-tonic vowel at pause
+		}
+		return ms;
 	}
 
 	void AudioProcessor::ModDuration() {
@@ -1524,6 +1551,11 @@ namespace SharpVox {
 				double ms = EnglishDurationMs(i);
 				if(ms < 0.0) {
 					ms = Tables::GetMinimumDuration(curPhon);
+				}
+				if((_phonCtrlBuf2[i] & kPortugueseWord) != 0 && !VowelAt(i) && curPhon != _PT_DX_ && curPhon != _PT_YN_ && curPhon != _PT_WN_ && curPhon != _PT_KH_) {
+					// Portuguese consonant scale per manner, in Manner order
+					static const int16_t kPct[] = {100, 87, 108, 85, 100, 100, 100, 88, 65, 80, 100};
+					ms = ms * kPct[MannerOf(curPhon)] / 100.0;
 				}
 				if(_speechRate != kNormal_Speech_Rate) {
 					ms	 = ms * _rateRatioLowGain / 65536.0;
@@ -2208,6 +2240,79 @@ namespace SharpVox {
 			_userNoteBuf2[i + 1]  = 0;
 			_userRateBuf2[i + 1]  = 0;
 
+			i++;
+		}
+	}
+
+	// Portuguese obstruent + tap clusters get brief vowel before tap with quality of vowel after it.
+	// Without it tap falls inside release and is not heard.
+	void AudioProcessor::InsertClusterVowel() {
+		if(_singing) {
+			return;
+		}
+		for(int32_t i = 0; i + 2 < _phonBuf2InIndex; i++) {
+			int16_t cur = _phonBuf2[i];
+			if(_phonBuf2[i + 1] != _PT_DX_ || (_phonCtrlBuf2[i + 1] & kPortugueseWord) == 0) {
+				continue;
+			}
+			if(cur != _P_ && cur != _B_ && cur != _T_ && cur != _D_ && cur != _K_ && cur != _G_ && cur != _F_ && cur != _V_) {
+				continue;
+			}
+			int16_t vow = _phonBuf2[i + 2];
+			if((Tables::GetFeatureFlags(vow) & kVowelF) == 0 || _phonBuf2InIndex >= _phonBuf2Limit) {
+				continue;
+			}
+			for(int32_t k = _phonBuf2InIndex; k > i + 1; k--) {
+				_phonBuf2[k]	  = _phonBuf2[k - 1];
+				_phonCtrlBuf2[k]  = _phonCtrlBuf2[k - 1];
+				_durBuf[k]	  = _durBuf[k - 1];
+				_userPitchBuf2[k] = _userPitchBuf2[k - 1];
+				_userDurBuf2[k]	  = _userDurBuf2[k - 1];
+				_userNoteBuf2[k]  = _userNoteBuf2[k - 1];
+				_userRateBuf2[k]  = _userRateBuf2[k - 1];
+			}
+			_phonBuf2InIndex++;
+			_phonBuf2[i + 1]      = vow;
+			_phonCtrlBuf2[i + 1]  = _phonCtrlBuf2[i + 2];
+			_durBuf[i + 1]	      = kClusterVowelMs / kFrameTime;
+			_userPitchBuf2[i + 1] = _userPitchBuf2[i + 2];
+			_userDurBuf2[i + 1]   = kDur_One;
+			_userNoteBuf2[i + 1]  = 0;
+			_userRateBuf2[i + 1]  = 0;
+			i += 2;
+		}
+		// coda tap is released into short schwa before next consonant or pause (carta, falar)
+		for(int32_t i = 1; i < _phonBuf2InIndex; i++) {
+			if(_phonBuf2[i] != _PT_DX_ || (_phonCtrlBuf2[i] & kPortugueseWord) == 0) {
+				continue;
+			}
+			if((Tables::GetFeatureFlags(_phonBuf2[i - 1]) & kVowelF) == 0) {
+				continue;
+			}
+			int16_t next = i + 1 < _phonBuf2InIndex ? _phonBuf2[i + 1] : _SIL_;
+			if(next != _SIL_ && (Tables::GetFeatureFlags(next) & kVowelF) != 0) {
+				continue;
+			}
+			if(_phonBuf2InIndex >= _phonBuf2Limit) {
+				break;
+			}
+			for(int32_t k = _phonBuf2InIndex; k > i + 1; k--) {
+				_phonBuf2[k]	  = _phonBuf2[k - 1];
+				_phonCtrlBuf2[k]  = _phonCtrlBuf2[k - 1];
+				_durBuf[k]	  = _durBuf[k - 1];
+				_userPitchBuf2[k] = _userPitchBuf2[k - 1];
+				_userDurBuf2[k]	  = _userDurBuf2[k - 1];
+				_userNoteBuf2[k]  = _userNoteBuf2[k - 1];
+				_userRateBuf2[k]  = _userRateBuf2[k - 1];
+			}
+			_phonBuf2InIndex++;
+			_phonBuf2[i + 1]      = _PT_AX_;
+			_phonCtrlBuf2[i + 1]  = _phonCtrlBuf2[i] & ~(int64_t)(kWord_Start | kSyllable_Start);
+			_durBuf[i + 1]	      = kCodaVowelMs / kFrameTime;
+			_userPitchBuf2[i + 1] = _userPitchBuf2[i];
+			_userDurBuf2[i + 1]   = kDur_One;
+			_userNoteBuf2[i + 1]  = 0;
+			_userRateBuf2[i + 1]  = 0;
 			i++;
 		}
 	}

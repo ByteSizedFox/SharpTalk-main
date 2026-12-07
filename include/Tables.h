@@ -260,8 +260,8 @@ namespace SharpVox {
 		static const int16_t	 MiddleLocusTable[];
 		static const int16_t	 BackLocusTable[];
 
-		static constexpr int32_t MaleNoiseAmplitudeTableLength	 = 432;
-		static constexpr int32_t FemaleNoiseAmplitudeTableLength = 432;
+		static constexpr int32_t MaleNoiseAmplitudeTableLength	 = 456;
+		static constexpr int32_t FemaleNoiseAmplitudeTableLength = 456;
 		static constexpr int32_t ReciprocalTableLength		 = 100;
 		static constexpr int32_t MaleEnvelopeTableLength	 = 188;
 		static constexpr int32_t FemaleEnvelopeTableLength	 = 200;

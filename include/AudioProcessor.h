@@ -62,6 +62,9 @@ namespace SharpVox {
 		static constexpr int32_t kNormal_Speech_Rate = 194; // wpm the unscaled English duration model speaks at
 		static constexpr int32_t kMora_Speech_Rate   = 160; // wpm the Japanese mora targets were tuned at
 		static constexpr int32_t kMinRate	     = 40;
+		// Portuguese tap vowels, before tap in obstruent clusters and after coda tap
+		static constexpr int32_t kClusterVowelMs     = 20;
+		static constexpr int32_t kCodaVowelMs	     = 30;
 		// Post-scale duration floor for sonorant consonants (Klatt 1976
 		// incompressibility). Below this a nasal/liquid/glide has no time for its
 		// formant target to register at extreme rate. Overridable via -D at build time.
@@ -239,6 +242,7 @@ namespace SharpVox {
 		bool   VowelAt(int32_t i);
 		bool   WordStartAt(int32_t i);
 		double EnglishDurationMs(int32_t i);
+		static double PortugueseVowelMs(int16_t phon, bool stressed, int32_t phrase, int32_t toPause);
 
 		bool UseRateTimeline();
 		void ApplyRateTimeline();
@@ -257,6 +261,7 @@ namespace SharpVox {
 		void		StartNewPitchClause();
 		void		StretchLastWordForTilde();
 		void		InsertPlosiveRelease();
+		void		InsertClusterVowel();
 	};
 
 } // namespace SharpVox

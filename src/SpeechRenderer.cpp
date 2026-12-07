@@ -286,8 +286,8 @@ namespace SharpVox {
 
 		if((_prevPhonFlags & kStopF) != 0 && (_prevPhonFlags & kVoicedF) == 0 && (_curPhonFlags & kSonorant1F) != 0) {
 			// Aspirated release from a preceding voiceless stop into this sonorant.
-			// Lisker & Abramson (1964) isolated words give /p/ 58 /t/ 70 /k/ 80 ms; connected
-			// speech runs shorter, so these follow the Piper reference (~48 ms) instead.
+			// Lisker & Abramson (1964) isolated words give /p/ 58 /t/ 70 /k/ 80 ms. Connected
+			// speech runs shorter, so these use ~48 ms instead.
 			// Front vowels use a lower AF amplitude because the high-frequency spectral
 			// tilt of the front vocal tract already emphasizes the aspiration region.
 			int32_t rel;
@@ -622,7 +622,7 @@ namespace SharpVox {
 			}
 			_transLevel = ((slopeQ15 * v1Targ) >> 15) + intercept;
 			if((cf & kLabialF) == 0 && (cf & (kNasalF | kVelar)) != (kNasalF | kVelar)) {
-				// connected speech undershoots citation loci (Piper: ~45% of the deviation)
+				// connected speech undershoots citation loci, reaching ~45% of the deviation
 				_transLevel = v1Targ + ((_transLevel - v1Targ) * 45) / 100;
 			}
 			// Nasals: velum opening is gradual; Lehiste & Peterson (1961) Table III
@@ -1294,10 +1294,14 @@ namespace SharpVox {
 					bool flatVowel = _curPhon >= Tables::kJapaneseBase && _curPhon < Tables::kJapaneseBase + Tables::kJapaneseCoreSize;
 					// Portuguese vowels are flat too, the nasal glides PT_YN and PT_WN keep their movement
 					flatVowel = flatVowel || (_curPhon >= _PT_AA_ && _curPhon <= _PT_UWN_);
-					if(flatVowel) {
+					// Portuguese vowels still glide fully into and out of j and w, flattening hides glide
+					auto isGlide  = [](int16_t ph) { return ph == _Y_ || ph == _W_ || ph == _PT_YN_ || ph == _PT_WN_; };
+					bool flatHead = flatVowel && !(_curPhon >= _PT_AA_ && isGlide(_prevPhon));
+					bool flatTail = flatVowel && !(_curPhon >= _PT_AA_ && isGlide(_nextPhon));
+					if(flatHead) {
 						// Japanese and Portuguese vowels start near their target, a long glide in from the consonant sounds like a diphthong
 						headLevel = headLevel + (cb.curP_START_Targ - headLevel) * 3 / 4;
-						if(headTime > kFormantHeadMs / kFrameTime) headTime = kFormantHeadMs / kFrameTime;
+						if(headTime > 30 / kFrameTime) headTime = 30 / kFrameTime;
 					}
 					if(headTime > _curPhonDur / 2) headTime = _curPhonDur / 2;
 					int32_t core = _vowCoreFrames;
@@ -1341,9 +1345,36 @@ namespace SharpVox {
 					} else {
 						tailTime = 0;
 					}
-					if(flatVowel) {
+					if(flatTail) {
 						// and move only halfway toward the next sound (fitted to VOICEVOX)
 						tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) / 2;
+					}
+					if(_curPhon >= _PT_AA_ && _curPhon <= _PT_UWN_) {
+						// one continuous path from last value through target toward next sound
+						// F1 moves faster than F2/F3 at onset as jaw opens
+						const bool f1 = _curBlockIndex == kF1;
+						headLevel     = cb.curP_START_Targ + (last - cb.curP_START_Targ) * (f1 ? 35 : 60) / 100;
+						headTime      = _curPhonDur * (f1 ? 20 : 50) / 100;
+						tailTime      = _curPhonDur * (f1 ? 40 : 50) / 100;
+						tailLevel     = cb.curP_END_Targ;
+						if(_nextPhon != _SIL_) {
+							tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) * (f1 ? 60 : 70) / 100;
+						}
+						const bool nasal = _curPhon >= _PT_AXN_;
+						if(nasal && (_nextPhon == _PT_YN_ || _nextPhon == _PT_WN_)) {
+							// nasal vowel glides into its offglide over most of its length
+							tailLevel = cb.nextP_START_Targ;
+							tailTime  = _curPhonDur * 80 / 100;
+							headTime  = std::min(headTime, _curPhonDur - tailTime);
+						} else if(nasal && f1 && _nextPhon != _SIL_ && (_nextPhonFlags & kVowelF) == 0) {
+							// before consonant F1 falls as nasal closes
+							tailLevel = cb.curP_END_Targ * 60 / 100;
+							tailTime  = _curPhonDur / 2;
+						}
+						if(f1 && (_nextPhon == _DX_ || _nextPhon == _PT_DX_)) {
+							// tap barely disturbs vowel, F1 holds until contact
+							tailLevel = cb.curP_END_Targ;
+						}
 					}
 				} else {
 					if(headTime > 0) headLevel = last;
@@ -1364,6 +1395,15 @@ namespace SharpVox {
 						headTime = 20 / kFrameTime;
 					}
 					tailTime = 0;
+					if(_prevPhon >= _PT_AA_ && _prevPhon <= _PT_UWN_ && (_curPhonFlags & (kSonorConsonF | kNasalF)) != 0) {
+						// after Portuguese vowel consonant settles quickly since vowel already moved toward it
+						headTime = std::min((int32_t)(10 / kFrameTime), _curPhonDur / 2);
+					}
+					if(_nextPhon >= _PT_AA_ && _nextPhon <= _PT_UWN_ && (_curPhonFlags & kSonorConsonF) != 0 && (_curPhonFlags & kNasalF) == 0 && _curPhonDur > 2) {
+						// oral sonorants start moving early toward following Portuguese vowel, nasals hold or they read as v
+						tailLevel = cb.curP_END_Targ + (cb.nextP_START_Targ - cb.curP_END_Targ) / 2;
+						tailTime  = std::min((int32_t)(25 / kFrameTime), _curPhonDur / 2);
+					}
 				}
 			}
 
