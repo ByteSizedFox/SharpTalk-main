@@ -11,7 +11,7 @@ import synthDriverHandler
 from autoSettingsUtils.driverSetting import NumericDriverSetting
 from logHandler import log
 from synthDriverHandler import VoiceInfo
-from speech.commands import IndexCommand
+from speech.commands import IndexCommand, PitchCommand
 
 addonHandler.initTranslation()
 
@@ -54,7 +54,7 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 	name = "sharpvox"
 	description = "SharpVox TTS"
 
-	supportedCommands = {IndexCommand}
+	supportedCommands = {IndexCommand, PitchCommand}
 	supportedNotifications = {
 		synthDriverHandler.synthIndexReached,
 		synthDriverHandler.synthDoneSpeaking,
@@ -175,6 +175,8 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 			if not self._cancelled:
 				self._player.idle()
 		finally:
+			if "[:pitch " in text:
+				self._applyPitch()
 			# cancel() waits on this, so set it even if playback failed
 			self._drainDone.set()
 
@@ -186,6 +188,9 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 				text_parts.append(item)
 			elif isinstance(item, IndexCommand):
 				indexes.append(item.index)
+			elif isinstance(item, PitchCommand):
+				# newValue is on the 0-100 slider scale, offsets can push it past 100
+				text_parts.append(" [:pitch %d] " % self._pitchToHz(item.newValue))
 		text = "".join(text_parts)
 		if text:
 			self._queue.put(text)
@@ -287,10 +292,12 @@ class SynthDriver(synthDriverHandler.SynthDriver):
 		self._pitch = max(0, min(100, int(v)))
 		self._applyPitch()
 
+	def _pitchToHz(self, v):
+		hz = int(round(_MIN_PITCH + v / 100.0 * (_MAX_PITCH - _MIN_PITCH)))
+		return max(_MIN_PITCH, min(_MAX_PITCH, hz))
+
 	def _applyPitch(self):
-		frac = self._pitch / 100.0
-		hz = int(round(_MIN_PITCH + frac * (_MAX_PITCH - _MIN_PITCH)))
-		self._dll.sharpvox_set_pitch(self._handle, hz)
+		self._dll.sharpvox_set_pitch(self._handle, self._pitchToHz(self._pitch))
 
 	def _get_volume(self):
 		return self._volume
