@@ -59,7 +59,7 @@ namespace SharpVox {
 		static constexpr int32_t kMaxRamps	     = 256;
 		static constexpr int32_t kDur_One	     = 0x100;
 		static constexpr int32_t kDurStepRes	     = 8;
-		static constexpr int32_t kNormal_Speech_Rate = 212; // wpm the unscaled English duration model speaks at
+		static constexpr int32_t kNormal_Speech_Rate = 194; // wpm the unscaled English duration model speaks at
 		static constexpr int32_t kMora_Speech_Rate   = 160; // wpm the Japanese mora targets were tuned at
 		static constexpr int32_t kMinRate	     = 40;
 		// Post-scale duration floor for sonorant consonants (Klatt 1976
