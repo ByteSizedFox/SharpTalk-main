@@ -78,7 +78,7 @@ namespace SharpVox {
 		int16_t FujisakiPitchCurveExpPct      = 100;			  // prominence shaping exponent (100 = 1.0)
 		int16_t FujisakiMonoAccentDurScalePct = 100;			  // mono-syllable accent duration scale (100 = 1.0)
 		int32_t FujisakiCompoundStepQ16	      = 0;			  // secondary-after-primary step-down (nepers)
-		int16_t FujisakiFinalDropPct	      = 33;			  // statement final drop (33 -> end ~0.67x)
+		int16_t FujisakiFinalDropPct	      = 15;			  // statement final drop (15 -> end ~0.85x)
 
 		int16_t UptalkAmt	= 0;  // 0-100: sentence-final rising tendency (0=natural fall, 100=strong uptalk/rise)
 		int16_t StressEarly	= 0;  // -50 to +50: stress peak alignment (-50=early/assertive, 0=natural, +50=late/hesitant)

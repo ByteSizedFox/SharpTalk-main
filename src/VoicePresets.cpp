@@ -53,12 +53,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 323;
 			outVoice.NasalTarg    = 405;
 			outVoice.NasalBW      = 53;
-			outVoice.PitchRange   = 148;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 38;
-			outVoice.FallAmt      = -38;
-			outVoice.BaselineFall = 53;
 			return true;
 		}
 		if(lower == "chris") {
@@ -81,12 +75,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 331;
 			outVoice.NasalTarg    = 398;
 			outVoice.NasalBW      = 64;
-			outVoice.PitchRange   = 145;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 35;
-			outVoice.FallAmt      = -38;
-			outVoice.BaselineFall = 43;
 			return true;
 		}
 		if(lower == "deborah") {
@@ -109,12 +97,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 336;
 			outVoice.NasalTarg    = 395;
 			outVoice.NasalBW      = 58;
-			outVoice.PitchRange   = 72;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 22;
-			outVoice.FallAmt      = -25;
-			outVoice.BaselineFall = 62;
 			return true;
 		}
 		if(lower == "jack") {
@@ -137,12 +119,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 329;
 			outVoice.NasalTarg    = 404;
 			outVoice.NasalBW      = 67;
-			outVoice.PitchRange   = 80;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 34;
-			outVoice.FallAmt      = -17;
-			outVoice.BaselineFall = 47;
 			return true;
 		}
 		if(lower == "jess") {
@@ -165,12 +141,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 321;
 			outVoice.NasalTarg    = 408;
 			outVoice.NasalBW      = 50;
-			outVoice.PitchRange   = 228;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 40;
-			outVoice.FallAmt      = -35;
-			outVoice.BaselineFall = 47;
 			return true;
 		}
 		if(lower == "john") {
@@ -209,12 +179,6 @@ namespace SharpVox {
 			outVoice.NasalBase     = 327;
 			outVoice.NasalTarg     = 402;
 			outVoice.NasalBW       = 60;
-			outVoice.PitchRange    = 118;
-			outVoice.StressGain    = 60;
-			outVoice.Intonation    = 150;
-			outVoice.RiseAmt       = 37;
-			outVoice.FallAmt       = -34;
-			outVoice.BaselineFall  = 47;
 			return true;
 		}
 		if(lower == "matt") {
@@ -237,12 +201,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 326;
 			outVoice.NasalTarg    = 401;
 			outVoice.NasalBW      = 70;
-			outVoice.PitchRange   = 65;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 34;
-			outVoice.FallAmt      = -27;
-			outVoice.BaselineFall = 63;
 			return true;
 		}
 		if(lower == "pirate") {
@@ -258,12 +216,6 @@ namespace SharpVox {
 			outVoice.FryAmount     = 44;
 			outVoice.Diplophonia   = 41;
 			outVoice.SubglottalAmt = 6;
-			outVoice.PitchRange    = 149;
-			outVoice.Intonation    = 150;
-			outVoice.RiseAmt       = 46;
-			outVoice.FallAmt       = -18;
-			outVoice.BaselineFall  = 58;
-			outVoice.StressGain    = 63;
 			outVoice.F4Freq	       = 3100;
 			outVoice.F4BW	       = 294;
 			outVoice.F5Freq	       = 4600;
@@ -308,12 +260,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 334;
 			outVoice.NasalTarg    = 404;
 			outVoice.NasalBW      = 54;
-			outVoice.PitchRange   = 235;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 23;
-			outVoice.FallAmt      = -22;
-			outVoice.BaselineFall = 45;
 			return true;
 		}
 		if(lower == "whisper") {
@@ -336,12 +282,6 @@ namespace SharpVox {
 			outVoice.NasalBase    = 331;
 			outVoice.NasalTarg    = 403;
 			outVoice.NasalBW      = 67;
-			outVoice.PitchRange   = 170;
-			outVoice.StressGain   = 60;
-			outVoice.Intonation   = 150;
-			outVoice.RiseAmt      = 22;
-			outVoice.FallAmt      = -24;
-			outVoice.BaselineFall = 60;
 			return true;
 		}
 		printf("unknown voice: %s\n", lower.c_str());
