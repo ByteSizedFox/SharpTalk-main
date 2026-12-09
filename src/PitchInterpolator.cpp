@@ -330,8 +330,11 @@ namespace SharpVox {
 	static const VowelRule kLowFront       = {-0.20, -0.22}; // AE
 	static const VowelRule kSchwa	       = {0.31, 0.35};
 
-	// semitones off vowel after accent, sharpens post-accent fall
+	// semitones off vowel after accent, sharpens post-accent fall, share of it falls inside accent
 	static constexpr double kPostAccentDrop = 2.2;
+	static constexpr double kAccentFallShare = 0.5;
+	// level vowel arch, semitones and share of vowel
+	static constexpr double kArchLevelSpan = 0.5, kArchBase = 0.5, kArchPerMs = 0.01, kArchMax = 2.5, kArchPeak = 0.75;
 
 	void PitchInterpolator::BuildCommands(const std::vector<double>& standing) {
 		int16_t punct	= _plan.EndPunctuation;
@@ -461,6 +464,10 @@ namespace SharpVox {
 				on -= kPostAccentDrop;
 				end -= kPostAccentDrop;
 			}
+			if(accent && !final && n + 1 < vowels.size()) {
+				// fall starts inside accented vowel
+				end -= kAccentFallShare * kPostAccentDrop;
+			}
 			int32_t from = _phonStartFrame[v.phon], to = _phonStartFrame[v.phon + 1];
 			int32_t mid  = (from + to) / 2;
 			// default voice phrase and ramp are part of table level
@@ -472,6 +479,19 @@ namespace SharpVox {
 			int32_t inset = (to - from) / 8; // pulls are quarter averages
 			_pulls.push_back({from + inset, pull.onset});
 			_pulls.push_back({to - inset, pull.end});
+			if(!accent && std::fabs(end + pull.end - on - pull.onset) < kArchLevelSpan) {
+				// level vowel arches up, peak past middle, larger on longer vowel and sonorant coda
+				int32_t stop = to;
+				if((Tables::GetFeatureFlags(GetPhon(v.phon + 1)) & (kLiqGlideF | kNasalF)) != 0 && v.phon + 2 < _plan.PhonBufInIndex &&
+				   (Tables::GetFeatureFlags(GetPhon(v.phon + 2)) & kVowelF) == 0) {
+					stop = _phonStartFrame[v.phon + 2];
+				}
+				double ms    = (double)(stop - from) * kFrameTime;
+				double arch  = std::min(kArchMax, kArchBase + kArchPerMs * ms);
+				int32_t peak = from + (int32_t)((stop - from) * kArchPeak);
+				double t     = std::max(0.0, std::min(1.0, (double)(peak - from - inset) / std::max(1, to - from - 2 * inset)));
+				_pulls.push_back({peak, pull.onset + t * (pull.end - pull.onset) + arch});
+			}
 		}
 		// Japanese stretches run on pulses alone
 		for(int32_t i = 0; i < _plan.PhonBufInIndex; i++) {
