@@ -1,11 +1,16 @@
 import SharpVoxModule from './sharpvox.js';
 
+let instance = null;
+const early = [];
+self.onmessage = ({ data }) => { if (instance) handle(data); else early.push(data); };
+
 const Module = await SharpVoxModule();
-const instance = new Module.SharpVoxInterop();
+instance = new Module.SharpVoxInterop();
 instance.Initialize();
 self.postMessage({ type: 'ready' });
+for (const data of early.splice(0)) handle(data);
 
-self.onmessage = ({ data }) => {
+function handle(data) {
     switch (data.type) {
         case 'init':
             instance.SetMode(data.klattsch);
@@ -59,4 +64,4 @@ self.onmessage = ({ data }) => {
             instance.SetGlottalPitchShift(data.enabled);
             break;
     }
-};
+}

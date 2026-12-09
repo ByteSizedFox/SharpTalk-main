@@ -67,6 +67,7 @@ window.ui = {
 
     speak: () => {
         const text = document.getElementById('inputText').value;
+        if (!window.svReady) window.ui.updateStatus('loading voice engine, will speak when ready…');
         window.sharpVox?.Speak(text);
     },
 
@@ -638,7 +639,10 @@ window.ui = {
 
         const lipsyncMode = document.getElementById('lipsyncMode')?.value ?? 'ziofox';
         const modelUrls = { ziofox: 'FoxHead.glb', ziowolf: 'WolfHead.glb', ziokitsune: 'KitsuneHead.glb', ziogoat: 'GoatHead.glb', zioredpanda: 'RedPandaHead.glb', ziodeer: 'ZioDeer.glb', ziocat: 'ZioCat.glb' };
-        await window.lipsyncRenderer?.loadModel(modelUrls[lipsyncMode]);
+        if (modelUrls[lipsyncMode]) {
+            if (!window.lipsyncRenderer) await import('./LipsyncRenderer.js');
+            await window.lipsyncRenderer?.loadModel(modelUrls[lipsyncMode]);
+        }
 
         const MAX_CW = 24;
         const colImg = sctx.createImageData(MAX_CW, H);

@@ -18,6 +18,9 @@ worker.onmessage = ({ data }) => {
                 const mode = activeTab.id.replace('tab-', '');
                 worker.postMessage({ type: 'init', klattsch: mode === 'klattsch' || mode === 'tools' });
             }
+            window.svReady = true;
+            document.body.classList.remove('sv-loading');
+            window.ui?.updateStatus('ready');
             window.dispatchEvent(new Event('sharpvox-ready'));
             break;
         }
@@ -141,6 +144,10 @@ window.sharpVox = {
     },
     SetGlottalPitchShift: (enabled) => worker.postMessage({ type: 'SetGlottalPitchShift', enabled }),
 };
+
+for (const c of (window.__svEarly || []).splice(0)) {
+    Promise.resolve().then(() => window.sharpVox[c.name](...c.args)).then(c.resolve, c.reject);
+}
 
 let _moonbase = false;
 

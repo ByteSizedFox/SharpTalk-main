@@ -28,6 +28,7 @@
     }
     </script>
     <style>
+        body.sv-loading { cursor: progress; }
         :root { --bg:#141414; --panel:#1d1d1d; --line:#333; --fg:#d6d6d6; --dim:#888; --accent:#3b82f6; }
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); line-height: 1.4; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
@@ -156,7 +157,7 @@
         }
     </style>
 </head>
-<body>
+<body class="sv-loading">
     <header class="site-header">
         <a href="https://tgies.github.io/klattsch/" target="_blank" rel="noopener">KLATTSCH</a>
         <a href="https://discord.gg/DGefKB4M6c" target="_blank" rel="noopener">Discord</a>
@@ -322,7 +323,7 @@
                 <button id="videoBtn" onclick="ui.renderVideo()">VIDEO</button>
             </div>
 
-            <div id="status" class="status">ready</div>
+            <div id="status" class="status">loading voice engine…</div>
 
             <div id="phoneme-tracker" class="phoneme-tracker"></div>
 
@@ -718,6 +719,9 @@
 
     <img src="firefox-logo.png" class="ff-only" alt="Firefox" />
 
+    <script>
+        window.sharpVox = new Proxy({}, { get: (_, name) => (...args) => new Promise((resolve, reject) => (window.__svEarly ||= []).push({ name, args, resolve, reject })) });
+    </script>
     <script src="js/Dec2KlattschConverter.js"></script>
     <script src="js/UstConverter.js"></script>
     <script src="js/MidiInstruments.js"></script>
@@ -727,6 +731,5 @@
     <script src="js/KlattschHighlight.js"></script>
     <script src="js/ui.js"></script>
     <script type="module" src="js/main.js"></script>
-    <script type="module" src="js/LipsyncRenderer.js"></script>
 </body>
 </html>

@@ -102,8 +102,6 @@ function loadModel(url) {
     });
 }
 
-// Pre-load the default model
-loadModel('FoxHead.glb');
 
 function setShape(name, w) {
     for (const { mesh, idx } of morphTargets[name] ?? []) {
