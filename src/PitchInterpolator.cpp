@@ -517,10 +517,10 @@ namespace SharpVox {
 		}
 
 		// Attack scales with the pulse so short accents stay punchy
-		int32_t attack = dur / 4;
+		int32_t attack = dur;
 		if(attack < 4) attack = 4;
-		if(attack > FujisakiPitchModel::kDefaultAccentLenFrames) {
-			attack = FujisakiPitchModel::kDefaultAccentLenFrames;
+		if(attack > kMaxAccentAttackFrames) {
+			attack = kMaxAccentAttackFrames;
 		}
 
 		_fuji.Accent(amp, dur, attack);

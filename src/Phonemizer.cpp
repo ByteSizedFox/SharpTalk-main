@@ -2041,7 +2041,6 @@ namespace SharpVox {
 			}
 			std::vector<uint8_t> out;
 			size_t		     p		= 0;
-			bool		     firstPiece = true;
 			while(p < upperWord.size()) {
 				size_t e = upperWord.find(kSubwordJoin, p);
 				if(e == std::string::npos) {
@@ -2053,11 +2052,7 @@ namespace SharpVox {
 					continue;
 				}
 				std::vector<uint8_t> piecePhons = WordToPhonStream(piece);
-				if(!firstPiece && !piecePhons.empty()) {
-					piecePhons.erase(piecePhons.begin());
-				}
 				out.insert(out.end(), piecePhons.begin(), piecePhons.end());
-				firstPiece = false;
 			}
 			return out;
 		}

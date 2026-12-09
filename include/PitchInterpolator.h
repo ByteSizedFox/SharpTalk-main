@@ -164,6 +164,7 @@ namespace SharpVox {
 		// accent pulse length window, Japanese accents last as long as the high moras
 		static constexpr int32_t kMinAccentPulseFrames	 = 9;
 		static constexpr int32_t kMaxAccentPulseFrames	 = 52;
+		static constexpr int32_t kMaxAccentAttackFrames	 = 60;
 		static constexpr double	 kNuclearPulseScale	 = 1.15;
 
 		// Japanese accents rise before the first high mora and fall after the last, sizes measured on VOICEVOX and Open JTalk
