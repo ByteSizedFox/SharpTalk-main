@@ -1055,19 +1055,6 @@ namespace SharpVox {
 				}
 			}
 
-			// yUW -> YU rule. Skip the merge when the vowel is stressed so the
-			// diphthong trajectory has the full two-phoneme duration to complete.
-			if(!isSinging &&
-			   (prevCtrl & kWord_Initial_Consonant) != 0 && prevPhon == _Y_ &&
-			   curPhon == _UW_ && nextPhon != _R_ &&
-			   (curCtrl & kSyllableTypeField) >= kWord_End &&
-			   (curCtrl & kPrimOrEmphStress) == 0) {
-				_phonBuf2[_phonBuf2InIndex - 1] = _YU_;
-				// keep the Y word boundary so "you" stays as its own word
-				_phonCtrlBuf2[_phonBuf2InIndex - 1] = curCtrl | (prevCtrl & kBoundryTypeField);
-				delFwd				    = true;
-			}
-
 			// DHAH -> DHIY rule, "the" before a vowel is said as "thee", but before a consonant is "thuh"
 			if((nextFlags & kVowelF) != 0 && (curPhon == _AH_ || curPhon == _AX_) &&
 			   (curCtrl & kSyllableTypeField) >= kWord_End && prevPhon == _DH_ &&

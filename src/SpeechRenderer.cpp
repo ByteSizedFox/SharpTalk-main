@@ -839,8 +839,8 @@ namespace SharpVox {
 					// a coda D is barely released, a strong burst reads as a second stop
 					tv = (int16_t)std::max(0, tv - 18);
 				}
-				if((cf & kVelar) != 0 && ((nf & kLiqGlideF) != 0 || ((nf & kVowelF) != 0 && Tables::GetForwardRank(next) == kBackR)) && _curBlockIndex >= kAp3) {
-					// velar burst before a liquid or back vowel is compact near 1-1.5 kHz (lip rounding)
+				if((cf & kVelar) != 0 && (((nf & kLiqGlideF) != 0 && next != _Y_) || ((nf & kVowelF) != 0 && Tables::GetForwardRank(next) == kBackR)) && _curBlockIndex >= kAp3) {
+					// velar burst before a liquid or back vowel is compact near 1-1.5 kHz (lip rounding), before Y it stays fronted and high
 					tv = 0;
 				}
 				if((PC(index + 1) & kPlosive_Release) != 0 && tv >= 4) {
