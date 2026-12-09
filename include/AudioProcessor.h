@@ -89,9 +89,7 @@ namespace SharpVox {
 
 		// accent and boundary tone placement,  Onsets are frames relative to the vowel start
 		// accent commands lead the stressed vowel by 15-20 ms
-		static constexpr int16_t kHeadAccentOnset    = -3;
 		static constexpr int16_t kJapaneseAccentOnset = -8;
-		static constexpr int16_t kNuclearAccentOnset = -4;
 		// boundary tone targets in pitch units, yes/no question rise
 		// start end and comma continuation rise.
 		static constexpr int16_t kQuestRiseStart = 39;
@@ -152,8 +150,6 @@ namespace SharpVox {
 		int64_t _vpPitchRange; // 16.16 fixed
 		int64_t _vpStressGain; // 16.16 fixed
 		int16_t _vpRiseAmt;
-		int16_t _vpRiseAmt1;
-		int16_t _vpFallAmt1;
 		int32_t _vpAssertiveness; // 16.16 fixed
 		int16_t _vpBaselineFall;
 		int16_t _stressDurTime; // frames (already >>1 from raw)
@@ -173,9 +169,7 @@ namespace SharpVox {
 		int64_t _vpFujiHeadAccentAmp;	   // Q16 nepers
 		int64_t _vpFujiSecondaryAccentAmp; // Q16 nepers
 		int64_t _vpFujiEmphaticAccentAmp;  // Q16 nepers
-		int32_t _vpFujiPitchCurveExpPct;
 		int32_t _vpFujiMonoAccentDurScalePct;
-		int64_t _vpFujiCompoundStep; // Q16 nepers
 		int32_t _vpFujiFinalDropPct;
 
 		// State computed during pipeline

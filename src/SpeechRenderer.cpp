@@ -1346,7 +1346,7 @@ namespace SharpVox {
 						tailTime = 0;
 					}
 					if(flatTail) {
-						// and move only halfway toward the next sound (fitted to VOICEVOX)
+						// and move only halfway toward the next sound
 						tailLevel = cb.curP_END_Targ + (tailLevel - cb.curP_END_Targ) / 2;
 					}
 					if(_curPhon >= _PT_AA_ && _curPhon <= _PT_UWN_) {

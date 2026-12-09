@@ -156,9 +156,13 @@ namespace SharpVox {
 	constexpr int64_t kCompoundNoun			  = 0x8000L;
 	constexpr int64_t kJapaneseMora			  = 0x100000000LL;
 	// content word that is usually left unaccented or weakly accented like light verbs, quantifiers, degree adverbs, set on every phoneme
-	constexpr int64_t kLightContent	   = 0x200000000LL;
 	// Portuguese word, english allophone rules are skipped
 	constexpr int64_t kPortugueseWord = 0x400000000LL;
+	// word kinds with their own pitch level, set on every phoneme
+	constexpr int64_t kPitchWordField  = 0x3000000000LL;
+	constexpr int64_t kPitchObject	   = 0x1000000000LL;
+	constexpr int64_t kPitchNegative   = 0x2000000000LL;
+	constexpr int64_t kPitchTo	   = 0x3000000000LL;
 	constexpr int64_t kPlosive_Release = 0x4000;
 
 	// BND types for silence, index into BoundaryDurationTable

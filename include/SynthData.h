@@ -95,9 +95,7 @@ namespace SharpVox {
 		int64_t FujisakiHeadAccentAmpQ16;
 		int64_t FujisakiSecondaryAccentAmpQ16;
 		int64_t FujisakiEmphaticAccentAmpQ16;
-		int32_t FujisakiPitchCurveExpPct;
 		int32_t FujisakiMonoAccentDurScalePct;
-		int64_t FujisakiCompoundStepQ16;
 		int32_t FujisakiFinalDropPct;
 		// index of this clause within the sentence (0 = sentence-initial)
 		int16_t ClauseInSentence = 0;
