@@ -489,7 +489,7 @@ namespace SharpVox {
 				double ms    = (double)(stop - from) * kFrameTime;
 				double arch  = std::min(kArchMax, kArchBase + kArchPerMs * ms);
 				int32_t peak = from + (int32_t)((stop - from) * kArchPeak);
-				double t     = std::max(0.0, std::min(1.0, (double)(peak - from - inset) / std::max(1, to - from - 2 * inset)));
+				double t     = std::max(0.0, std::min(1.0, (double)(peak - from - inset) / std::max<int32_t>(1, to - from - 2 * inset)));
 				_pulls.push_back({peak, pull.onset + t * (pull.end - pull.onset) + arch});
 			}
 		}
