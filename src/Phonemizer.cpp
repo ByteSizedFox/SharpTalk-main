@@ -1697,6 +1697,7 @@ namespace SharpVox {
 		ReplaceAll(t, "\xe2\x80\x94", 3, ". ", 2); // em dash (UTF-8)
 		ReplaceAll(t, "\xe2\x80\x93", 3, ". ", 2); // en dash (UTF-8)
 		ReplaceAll(t, "--", 2, ". ", 2);
+		ReplaceAll(t, "- ", 2, ", ", 2); // dash before space is a pause, joined hyphens are not
 		for(char& c : t) {
 			if(c == '-') {
 				c = ' ';
