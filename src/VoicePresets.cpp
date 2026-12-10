@@ -429,12 +429,8 @@ namespace SharpVox {
 			v.FujisakiSecondaryAccentAmpQ16 = (int32_t)(clampf(value, 0.0f, 1.0f) * 65536);
 		} else if(name == "fujisakiemphaticaccentamp") {
 			v.FujisakiEmphaticAccentAmpQ16 = (int32_t)(clampf(value, 0.0f, 1.0f) * 65536);
-		} else if(name == "fujisakipitchcurveexp") {
-			v.FujisakiPitchCurveExpPct = clamp(value, 10, 300);
 		} else if(name == "fujisakimonoaccentdur") {
 			v.FujisakiMonoAccentDurScalePct = clamp(value, 20, 200);
-		} else if(name == "fujisakicompoundstep") {
-			v.FujisakiCompoundStepQ16 = (int32_t)(clampf(value, 0.0f, 0.5f) * 65536);
 		} else if(name == "fujisakifinaldrop") {
 			v.FujisakiFinalDropPct = clamp(value, 0, 50);
 		} else

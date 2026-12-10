@@ -46,6 +46,7 @@ namespace SharpVox {
 		}
 
 		void Reset() {
+			_level = _lx1 = _lx2 = 0.0;
 			_pa = _pb = _pc = 0.0;
 			_aa = _ab = _ac = 0.0;
 			_px1 = _px2 = 0.0;
@@ -83,7 +84,15 @@ namespace SharpVox {
 			}
 		}
 
-		// Advance both filters one frame and return y1 + y2 (nepers).
+		// continuous accent command (nepers, may be negative), own filter so pulses add on top
+		void Level(double a) {
+			_level = a;
+		}
+		void PrimeLevel(double a) {
+			_level = _lx1 = _lx2 = a;
+		}
+
+		// sum of phrase, accent and level responses (nepers)
 		double Step() {
 			// Phrase command (impulse)
 			const double y1 = _pa * _phr + _pb * _px1 + _pc * _px2;
@@ -101,7 +110,11 @@ namespace SharpVox {
 			_ax2		= _ax1;
 			_ax1		= y2;
 
-			return y1 + y2;
+			const double y3 = _la * _level + _lb * _lx1 + _lc * _lx2;
+			_lx2		= _lx1;
+			_lx1		= y3;
+
+			return y1 + y2 + y3;
 		}
 
 		// Current filter responses (nepers) for diagnostics.
@@ -150,6 +163,12 @@ namespace SharpVox {
 		double _pa, _pb, _pc;
 		// Accent filter coefficients
 		double _aa, _ab, _ac;
+		// critically damped, unity gain
+		static constexpr double kLevelPole = 0.7165; // exp(-1 / 3), 3 frame time constant
+		static constexpr double _la = (1.0 - kLevelPole) * (1.0 - kLevelPole);
+		static constexpr double _lb = 2.0 * kLevelPole;
+		static constexpr double _lc = -kLevelPole * kLevelPole;
+		double			_level, _lx1, _lx2;
 		// Past outputs
 		double _px1, _px2;
 		double _ax1, _ax2;

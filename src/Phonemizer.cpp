@@ -147,78 +147,6 @@ namespace SharpVox {
 		return false;
 	}
 
-	// content words that readers usually leave unaccented or accent weakly light verbs quantifiers and degree adverbs
-	static const char* const LightContentWordsTableArr[] = {
-	    // light verbs
-	    "go",
-	    "goes",
-	    "went",
-	    "gone",
-	    "going",
-	    "get",
-	    "gets",
-	    "got",
-	    "getting",
-	    "gotten",
-	    "make",
-	    "makes",
-	    "made",
-	    "making",
-	    "take",
-	    "takes",
-	    "took",
-	    "taken",
-	    "taking",
-	    "come",
-	    "comes",
-	    "came",
-	    "coming",
-	    "give",
-	    "gives",
-	    "gave",
-	    "given",
-	    "put",
-	    "puts",
-	    "keep",
-	    "keeps",
-	    "kept",
-	    "let",
-	    "lets",
-	    // quantifiers / degree and focus adverbs
-	    "all",
-	    "only",
-	    "just",
-	    "also",
-	    "even",
-	    "very",
-	    "really",
-	    "quite",
-	    "rather",
-	    "almost",
-	    "enough",
-	    "still",
-	    "much",
-	    "many",
-	    "more",
-	    "most",
-	    "some",
-	    "any",
-	    "each",
-	    "every",
-	    "both",
-	    "such",
-	    "own",
-	    "this",
-	    "these",
-	    "those",
-	};
-
-	static bool IsLightContentWord(const std::string& w) {
-		for(const char* s : LightContentWordsTableArr)
-			if(w == s) return true;
-		return false;
-	}
-
 	// words after which have/has/had is a main verb rather than an auxiliary
 	static const char* const MainVerbHaveCueArr[] = {
 	    "A",
@@ -247,9 +175,8 @@ namespace SharpVox {
 
 	// content/function/light classification for one word of a span
 	static void ClassifyWord(const std::vector<std::string>& ctxWords, int32_t idx,
-				 const std::string& wordLower, bool& isContent, bool& isLight) {
+				 const std::string& wordLower, bool& isContent) {
 		isContent = !IsFunctionWord(wordLower);
-		isLight	  = isContent && IsLightContentWord(wordLower);
 		if(!isContent && (wordLower == "have" || wordLower == "has" || wordLower == "had") && idx + 1 < (int32_t)ctxWords.size()) {
 			for(const char* cue : MainVerbHaveCueArr) {
 				if(ctxWords[idx + 1] == cue) {
@@ -258,6 +185,34 @@ namespace SharpVox {
 				}
 			}
 		}
+	}
+
+	// word kinds pitched apart from other function words
+	static int64_t PitchWordOf(const std::vector<std::string>& ctxWords, int32_t idx, bool isContent) {
+		if(isContent) {
+			return 0;
+		}
+		auto in = [](const std::string& w, const char* set) { return std::strstr(set, (" " + w + " ").c_str()) != nullptr; };
+		auto content = [&](int32_t i) {
+			if(i < 0 || i >= (int32_t)ctxWords.size()) {
+				return false;
+			}
+			std::string w = ctxWords[i];
+			std::transform(w.begin(), w.end(), w.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			return !IsFunctionWord(w);
+		};
+		const std::string& word = ctxWords[idx];
+		if(in(word, " NOT NO NEVER NOR NOTHING ") || (word.size() > 3 && word.compare(word.size() - 3, 3, "N'T") == 0)) {
+			return kPitchNegative;
+		}
+		if(word == "TO") {
+			return kPitchTo;
+		}
+		bool afterVerb = content(idx - 1) || (idx > 0 && in(ctxWords[idx - 1], " OF IN FOR ON WITH FROM BY AT TO INTO OVER ABOUT "));
+		// IT and YOU before verb or auxiliary are subjects, as in "the book you read"
+		bool nextVerb  = content(idx + 1) || (idx + 1 < (int32_t)ctxWords.size() && in(ctxWords[idx + 1], " AM ARE IS WAS WERE WILL CAN COULD WOULD SHOULD MAY MIGHT MUST DO DID DOES HAVE HAD HAS "));
+		bool object    = in(word, " HIM ME US THEM ") || (word == "HER" && !content(idx + 1)) || (in(word, " IT YOU ") && afterVerb && !nextVerb);
+		return object ? kPitchObject : 0;
 	}
 
 	static bool IsPronounWord(const std::string& w) {
@@ -1890,10 +1845,10 @@ namespace SharpVox {
 				for(char& c : wordLower) {
 					c = (char)std::tolower((unsigned char)c);
 				}
-				bool isContent, isLight;
-				ClassifyWord(ctxWords, wordIdx, wordLower, isContent, isLight);
+				bool isContent;
+				ClassifyWord(ctxWords, wordIdx, wordLower, isContent);
 				AppendWordTokens(tokens, stream, isContent,
-						 IsPronounWord(wordLower), isLight);
+						 IsPronounWord(wordLower), PitchWordOf(ctxWords, wordIdx, isContent));
 				wordIdx++;
 			} else if(t.kind == TokKind::Japanese) {
 				AppendJapanese(tokens, normalized.substr(t.pos, t.len));
@@ -1966,8 +1921,8 @@ namespace SharpVox {
 					for(char& c : wordLower) {
 						c = (char)std::tolower((unsigned char)c);
 					}
-					bool isContent, isLight;
-					ClassifyWord(ctxWords, wordIdx, wordLower, isContent, isLight);
+					bool isContent;
+					ClassifyWord(ctxWords, wordIdx, wordLower, isContent);
 					auto stream = HeteronymResolver::Resolve(ctxWords, wordIdx);
 					if(stream.empty()) {
 						std::string upper = word;
@@ -1977,7 +1932,7 @@ namespace SharpVox {
 						stream = WordToPhonStream(upper);
 					}
 					AppendWordTokens(tokens, stream, isContent,
-							 IsPronounWord(wordLower), isLight);
+							 IsPronounWord(wordLower), PitchWordOf(ctxWords, wordIdx, isContent));
 					wordIdx++;
 				} else if(t.kind == TokKind::Japanese) {
 					AppendJapanese(tokens, normalized.substr(t.pos, t.len));
@@ -2207,9 +2162,9 @@ namespace SharpVox {
 	}
 
 	void Phonemizer::AppendWordTokens(std::vector<PhonemeToken>& tokens, const std::vector<uint8_t>& stream,
-					  bool isContent, bool isPronoun, bool isLight) {
+					  bool isContent, bool isPronoun, int64_t pitchWord) {
 		int64_t pending	   = 0;
-		int64_t persistent = (isPronoun ? kPronounWord : 0LL) | (isLight ? kLightContent : 0LL);
+		int64_t persistent = (isPronoun ? kPronounWord : 0LL) | pitchWord;
 		size_t	startIdx   = tokens.size();
 		bool	hadPrimary = false;
 

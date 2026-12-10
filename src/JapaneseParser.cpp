@@ -653,7 +653,7 @@ namespace SharpVox {
 		uint32_t span		  = 0;
 		std::vector<std::pair<size_t, uint32_t>> highVowels;
 
-		// Consonant lengths (ms) at kMora_Speech_Rate, medians of Open JTalk's duration model
+		// consonant lengths (ms) at kMora_Speech_Rate
 		auto ConsDurMs = [&](uint8_t phon) -> int16_t {
 			bool afterCons = !out.empty() && (out.back().Ctrl & (kSecondaryStress | kPrimaryStress)) == 0 && consAccum > 0;
 			if(phon == J_DX || phon == J_W) return 30;

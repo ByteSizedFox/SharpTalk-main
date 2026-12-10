@@ -135,8 +135,6 @@ namespace SharpVox {
 	void AudioProcessor::InitFromVoice(const VoiceData& vd) {
 		_speechRate	   = vd.Rate;
 		_vpRiseAmt	   = vd.RiseAmt;
-		_vpRiseAmt1	   = vd.RiseAmt1;
-		_vpFallAmt1	   = vd.FallAmt1;
 		_vpAssertiveness   = vd.Assertiveness;
 		_vpBaselineFall	   = vd.BaselineFall;
 		_stressDurTime	   = vd.StressDurTime;
@@ -158,9 +156,7 @@ namespace SharpVox {
 		_vpFujiHeadAccentAmp	     = vd.FujisakiHeadAccentAmpQ16;
 		_vpFujiSecondaryAccentAmp    = vd.FujisakiSecondaryAccentAmpQ16;
 		_vpFujiEmphaticAccentAmp     = vd.FujisakiEmphaticAccentAmpQ16;
-		_vpFujiPitchCurveExpPct	     = vd.FujisakiPitchCurveExpPct;
 		_vpFujiMonoAccentDurScalePct = vd.FujisakiMonoAccentDurScalePct;
-		_vpFujiCompoundStep	     = vd.FujisakiCompoundStepQ16;
 		_vpFujiFinalDropPct	     = vd.FujisakiFinalDropPct;
 	}
 
@@ -393,9 +389,7 @@ namespace SharpVox {
 		pitch.FujisakiHeadAccentAmpQ16	    = _vpFujiHeadAccentAmp;
 		pitch.FujisakiSecondaryAccentAmpQ16 = _vpFujiSecondaryAccentAmp;
 		pitch.FujisakiEmphaticAccentAmpQ16  = _vpFujiEmphaticAccentAmp;
-		pitch.FujisakiPitchCurveExpPct	    = _vpFujiPitchCurveExpPct;
 		pitch.FujisakiMonoAccentDurScalePct = _vpFujiMonoAccentDurScalePct;
-		pitch.FujisakiCompoundStepQ16	    = _vpFujiCompoundStep;
 		pitch.FujisakiFinalDropPct	    = _vpFujiFinalDropPct;
 		pitch.ClauseInSentence		    = _clauseInSentence;
 
@@ -1983,22 +1977,6 @@ namespace SharpVox {
 					pitchIsFallen = false;
 				}
 
-				// PRE-NUCLEAR HEAD (kPitchRise1 / kPitchFall1)
-				// kPitchRise1 (content word, L+H*-like): head accent peak.
-				// kPitchFall1 (function word, H*-like): fall accent, peak +40ms from vowel onset,
-				//   same alignment formula as the nuclear H* (Taylor 2000).
-				if((curCtrl & kPitchRise1) != 0) {
-					int16_t peak1 = _vpRiseAmt1;
-					if(_endPunctuation == _Quest_ || _endPunctuation == _Tilde_) {
-						peak1 >>= 1;
-					}
-					// Peak-targeting hat: amplitude 3p/2 lands an absolute peak of ~p
-					// and a plateau of ~p/2 (MITalk 2:1).
-					StorePitchEvent((int16_t)(peak1 * 3 / 2), curDur, kHeadAccentOnset, kPitchRiseFall1_Flg);
-				} else if((curCtrl & kPitchFall1) != 0) {
-					StorePitchEvent(_vpFallAmt1, curDur, kHeadAccentOnset, kPitchRiseFall1_Flg);
-				}
-
 				// STRESS ACCENT (emphatic only)
 				// Per Taylor 2000, all F0 movement comes from assigned accents (nuclear/head).
 				// Primary-stressed but unaccented syllables have no F0 event.
@@ -2078,16 +2056,7 @@ namespace SharpVox {
 					if((curCtrl & kJapaneseMora) != 0) {
 						fallAmt = (int16_t)(0 - _vpRiseAmt);
 					} else {
-						int16_t nucPeak = _vpRiseAmt1;
-						if(_endPunctuation == _Quest_ || _endPunctuation == _Tilde_) {
-							nucPeak >>= 1;
-						}
 						int16_t floorDepth = (int16_t)((int64_t)_vpAssertiveness * (0 - fallAmt) >> 16);
-						if(floorDepth > 0) {
-							// aRise + aFall = amp; solve for aRise = peak, landing = -floorDepth.
-							int16_t amp	= (int16_t)(2 * nucPeak + floorDepth);
-							StorePitchEvent(amp, curDur, kNuclearAccentOnset, kPitchRiseFall_Flg);
-						}
 						fallAmt = (int16_t)(0 - floorDepth);
 					}
 					curBaseline += fallAmt;
@@ -2121,7 +2090,7 @@ namespace SharpVox {
 						StorePitchEvent(kHZ_7, 0, 0, kPitchBoundry_Flg);
 						StorePitchEvent(kHZ_18, 0, (int16_t)(curDur * 2 / 5), kPitchBoundry_Flg);
 						StorePitchEvent(kHZ_4, 0, curDur, kPitchBoundry_Flg);
-					} else {
+					} else if((curCtrl & kJapaneseMora) != 0) {
 						StorePitchEvent(kContRiseStart, 0, 0, kPitchBoundry_Flg);
 						StorePitchEvent(kContRiseEnd, 0, curDur, kPitchBoundry_Flg);
 					}

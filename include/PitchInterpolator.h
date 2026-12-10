@@ -90,13 +90,13 @@ namespace SharpVox {
 		// Fujisaki model knobs (from plan.Pitch)
 		int64_t _vpFujiPhraseAmp;	   // Q16 nepers
 		int64_t _vpFujiPrimaryAccentAmp;   // Q16 nepers
-		int64_t _vpFujiHeadAccentAmp;	   // Q16 nepers
 		int64_t _vpFujiSecondaryAccentAmp; // Q16 nepers
 		int64_t _vpFujiEmphaticAccentAmp;  // Q16 nepers
-		double	_vpFujiPitchCurveExp;	   // prominence shaping exponent
 		double	_vpFujiMonoAccentDurScale; // mono-syllable accent duration scale
-		double	_vpFujiCompoundStep;	   // nepers
-		int32_t _vpFujiFinalDropPitch;	   // pitch units, statement final-vowel drop
+		double	_headScale;		   // accent sizes relative to default voice
+		double	_nuclearScale;
+		double	_finalFallScale;
+		int32_t _moraFallPitch; // pitch units
 
 		// Vibrato
 		int64_t _vibratoDepth1;
@@ -128,7 +128,6 @@ namespace SharpVox {
 		// Clause-final shaping data: last vowel window for the statement drop,
 		// per-word vowel counts / primary tracking, frame->phoneme lookup.
 		std::vector<int32_t> _wordNuclei;     // vowel-nucleus count per phoneme's word
-		std::vector<bool>    _wordHadPrimary; // a primary-stressed vowel appeared earlier in the word
 		std::vector<int32_t> _phonStartFrame; // cumulative start frame per phoneme (frame->phoneme lookup)
 		int32_t		     _lastVowelStartFrame;
 		int32_t		     _lastVowelDur;
@@ -164,20 +163,14 @@ namespace SharpVox {
 		// accent pulse length window, Japanese accents last as long as the high moras
 		static constexpr int32_t kMinAccentPulseFrames	 = 9;
 		static constexpr int32_t kMaxAccentPulseFrames	 = 52;
-		static constexpr int32_t kMaxAccentAttackFrames	 = 60;
-		static constexpr double	 kNuclearPulseScale	 = 1.15;
 
-		// Japanese accents rise before the first high mora and fall after the last, sizes measured on VOICEVOX and Open JTalk
+		// Japanese accents rise before first high mora and fall after last
 		static constexpr int32_t kJapaneseAccentHang  = 24;
 		static constexpr double	 kJapaneseAccentScale = 1.6;
 		static constexpr double	 kJapanesePhraseScale = 0.3;
 
 		// phrase filter rise time, 65 frames = 325 ms (alpha ~3.1/s), in the range fitted to English read speech, the TGSpeechBox default of 39 frames made the phrase hump peak and decay too early.
 		static constexpr int32_t kPhraseLenFrames = 65;
-
-		// head accent scales for light content words and single syllable words.
-		static constexpr double kLightContentAccentScale = 0.7;
-		static constexpr double kMonosyllableAccentScale = 0.8;
 
 		// yes/no question nuclear accent scale
 		static constexpr double kQuestionNuclearScale = 0.4;
@@ -213,6 +206,19 @@ namespace SharpVox {
 		// Precomputes per-word vowel data, the last-vowel window, and the
 		// clause mean offset by replaying the intonation profile.
 		void BuildFujiProsody();
+
+		struct PitchPoint {
+			int32_t frame;
+			double	level;
+		};
+		std::vector<PitchPoint> _commands; // accent level commands, nepers
+		std::vector<PitchPoint> _pulls;	   // consonant and vowel pull, semitones
+
+		// rules to accent commands, standing is what phrase and ramp already give
+		void   BuildCommands(const std::vector<double>& standing);
+		double CommandAt(int32_t frame) const;
+		double PullAt(int32_t frame) const;
+		void   RestorePitchState();
 
 		void FirePhraseCommand();
 
