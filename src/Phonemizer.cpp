@@ -1878,7 +1878,9 @@ namespace SharpVox {
 					c = (char)std::toupper((unsigned char)c);
 				}
 				auto stream = HeteronymResolver::Resolve(ctxWords, wordIdx);
-				if(stream.empty() && IsAllCaps(word) && _dict.Search(upper).empty()) {
+				// single capital letter is spelled, except pronoun I and a sentence-initial word with more after it
+				bool letter = word.size() == 1 && word[0] >= 'A' && word[0] <= 'Z' && word != "I" && (wordIdx > 0 || ctxWords.size() == 1);
+				if(stream.empty() && (letter || (IsAllCaps(word) && _dict.Search(upper).empty()))) {
 					stream = SpellOutAcronym(upper);
 				}
 				if(stream.empty()) {
