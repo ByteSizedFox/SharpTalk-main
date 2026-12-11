@@ -12,11 +12,17 @@ namespace SharpVox {
 		if(id >= kPortugueseBase && id < kPortugueseBase + kPortugueseBlockSize) {
 			return kLangPortuguese;
 		}
+		if(id >= kSpanishBase && id < kSpanishBase + kSpanishBlockSize) {
+			return kLangSpanish;
+		}
 		return -1;
 	}
 	int32_t Tables::PhonemeLocalIndex(int32_t id) {
 		if(id < kEnglishBlockSize) {
 			return id;
+		}
+		if(id >= kSpanishBase && id < kSpanishBase + kSpanishBlockSize) {
+			return id - kSpanishBase;
 		}
 		if(id >= kPortugueseBase) {
 			return id - kPortugueseBase;
@@ -173,6 +179,9 @@ namespace SharpVox {
 
 	// Per-language formant dispatch helpers
 	int16_t Tables::GetMaleFormant1(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishMaleFormant1FrequencyTableLength) {
+			return SpanishMaleFormant1FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < MaleFormant1FrequencyTableLength) {
 			return MaleFormant1FrequencyTable[id];
 		}
@@ -184,6 +193,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseMaleFormant1FrequencyTableLength) ? JapaneseMaleFormant1FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleFormant2(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishMaleFormant2FrequencyTableLength) {
+			return SpanishMaleFormant2FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < MaleFormant2FrequencyTableLength) {
 			return MaleFormant2FrequencyTable[id];
 		}
@@ -195,6 +207,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseMaleFormant2FrequencyTableLength) ? JapaneseMaleFormant2FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleFormant3(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishMaleFormant3FrequencyTableLength) {
+			return SpanishMaleFormant3FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < MaleFormant3FrequencyTableLength) {
 			return MaleFormant3FrequencyTable[id];
 		}
@@ -206,6 +221,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseMaleFormant3FrequencyTableLength) ? JapaneseMaleFormant3FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleBandwidth1(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishMaleBandwidth1FrequencyTableLength) {
+			return SpanishMaleBandwidth1FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < MaleBandwidth1FrequencyTableLength) {
 			return MaleBandwidth1FrequencyTable[id];
 		}
@@ -217,6 +235,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseMaleBandwidth1FrequencyTableLength) ? JapaneseMaleBandwidth1FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleBandwidth2(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishMaleBandwidth2FrequencyTableLength) {
+			return SpanishMaleBandwidth2FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < MaleBandwidth2FrequencyTableLength) {
 			return MaleBandwidth2FrequencyTable[id];
 		}
@@ -228,6 +249,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseMaleBandwidth2FrequencyTableLength) ? JapaneseMaleBandwidth2FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetMaleBandwidth3(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishMaleBandwidth3FrequencyTableLength) {
+			return SpanishMaleBandwidth3FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < MaleBandwidth3FrequencyTableLength) {
 			return MaleBandwidth3FrequencyTable[id];
 		}
@@ -239,6 +263,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseMaleBandwidth3FrequencyTableLength) ? JapaneseMaleBandwidth3FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleFormant1(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishFemaleFormant1FrequencyTableLength) {
+			return SpanishFemaleFormant1FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < FemaleFormant1FrequencyTableLength) {
 			return FemaleFormant1FrequencyTable[id];
 		}
@@ -250,6 +277,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseFemaleFormant1FrequencyTableLength) ? JapaneseFemaleFormant1FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleFormant2(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishFemaleFormant2FrequencyTableLength) {
+			return SpanishFemaleFormant2FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < FemaleFormant2FrequencyTableLength) {
 			return FemaleFormant2FrequencyTable[id];
 		}
@@ -261,6 +291,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseFemaleFormant2FrequencyTableLength) ? JapaneseFemaleFormant2FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleFormant3(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishFemaleFormant3FrequencyTableLength) {
+			return SpanishFemaleFormant3FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < FemaleFormant3FrequencyTableLength) {
 			return FemaleFormant3FrequencyTable[id];
 		}
@@ -272,6 +305,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseFemaleFormant3FrequencyTableLength) ? JapaneseFemaleFormant3FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleBandwidth1(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishFemaleBandwidth1FrequencyTableLength) {
+			return SpanishFemaleBandwidth1FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < FemaleBandwidth1FrequencyTableLength) {
 			return FemaleBandwidth1FrequencyTable[id];
 		}
@@ -283,6 +319,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseFemaleBandwidth1FrequencyTableLength) ? JapaneseFemaleBandwidth1FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleBandwidth2(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishFemaleBandwidth2FrequencyTableLength) {
+			return SpanishFemaleBandwidth2FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < FemaleBandwidth2FrequencyTableLength) {
 			return FemaleBandwidth2FrequencyTable[id];
 		}
@@ -294,6 +333,9 @@ namespace SharpVox {
 		return (local >= 0 && local < JapaneseFemaleBandwidth2FrequencyTableLength) ? JapaneseFemaleBandwidth2FrequencyTable[local] : (int16_t)-1;
 	}
 	int16_t Tables::GetFemaleBandwidth3(int32_t id) {
+		if(id >= kSpanishBase && id < kSpanishBase + SpanishFemaleBandwidth3FrequencyTableLength) {
+			return SpanishFemaleBandwidth3FrequencyTable[id - kSpanishBase];
+		}
 		if(id >= 0 && id < FemaleBandwidth3FrequencyTableLength) {
 			return FemaleBandwidth3FrequencyTable[id];
 		}
@@ -1196,6 +1238,45 @@ namespace SharpVox {
 		-1,
 	};
 
+	// castilian spanish targets
+	const int16_t Tables::SpanishMaleFormant1FrequencyTable[] =
+	    {
+		660,
+		460,
+		280,
+		480,
+		300,
+		225,
+		200,
+		300,
+		200,
+		300,
+		300,
+		300,
+		300,
+		300,
+		250,
+		300,
+		300,
+		300,
+		300,
+		300,
+		300,
+		350,
+		300,
+		300,
+		300,
+		300,
+		300,
+		275,
+		450,
+		300,
+		300,
+		320,
+		300,
+		300,
+		300,
+	};
 	const int16_t Tables::MaleFormant2FrequencyTable[] =
 	    {
 		2150,
@@ -1292,6 +1373,44 @@ namespace SharpVox {
 		-1,
 	};
 
+	const int16_t Tables::SpanishMaleFormant2FrequencyTable[] =
+	    {
+		1400,
+		1800,
+		2100,
+		900,
+		650,
+		800,
+		800,
+		1600,
+		1600,
+		1500,
+		1500,
+		800,
+		800,
+		650,
+		1275,
+		1600,
+		1600,
+		1700,
+		1750,
+		1700,
+		1750,
+		1300,
+		1000,
+		1600,
+		2100,
+		1500,
+		1240,
+		2000,
+		1700,
+		1700,
+		2000,
+		840,
+		800,
+		1300,
+		2000,
+	};
 	const int16_t Tables::MaleFormant3FrequencyTable[] =
 	    {
 		2960,
@@ -1388,6 +1507,44 @@ namespace SharpVox {
 		-1,
 	};
 
+	const int16_t Tables::SpanishMaleFormant3FrequencyTable[] =
+	    {
+		2450,
+		2650,
+		2800,
+		2500,
+		2550,
+		2300,
+		2300,
+		3100,
+		2800,
+		2300,
+		2300,
+		2300,
+		2300,
+		2300,
+		2400,
+		3100,
+		2800,
+		2400,
+		2900,
+		2400,
+		2900,
+		2300,
+		2365,
+		2350,
+		2625,
+		2300,
+		2325,
+		2300,
+		2300,
+		2300,
+		2650,
+		2300,
+		2250,
+		2700,
+		2650,
+	};
 	const int16_t Tables::MaleBandwidth1FrequencyTable[] =
 	    {
 		45,
@@ -1484,6 +1641,44 @@ namespace SharpVox {
 		200,
 	};
 
+	const int16_t Tables::SpanishMaleBandwidth1FrequencyTable[] =
+	    {
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		72,
+		108,
+		80,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+		120,
+	};
 	const int16_t Tables::MaleBandwidth2FrequencyTable[] =
 	    {
 		200,
@@ -1580,6 +1775,44 @@ namespace SharpVox {
 		160,
 	};
 
+	const int16_t Tables::SpanishMaleBandwidth2FrequencyTable[] =
+	    {
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		95,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		100,
+		150,
+		300,
+		100,
+		400,
+		150,
+		250,
+		100,
+		100,
+		100,
+		80,
+		200,
+		100,
+		100,
+	};
 	const int16_t Tables::MaleBandwidth3FrequencyTable[] =
 	    {
 		400,
@@ -1676,6 +1909,44 @@ namespace SharpVox {
 		280,
 	};
 
+	const int16_t Tables::SpanishMaleBandwidth3FrequencyTable[] =
+	    {
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		125,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		150,
+		105,
+		90,
+		199,
+		120,
+		100,
+		250,
+		150,
+		150,
+		150,
+		80,
+		300,
+		150,
+		150,
+	};
 	const int16_t Tables::MaleAmplitudeVoicingVolumeTable[] =
 	    {
 		61,
@@ -1868,6 +2139,44 @@ namespace SharpVox {
 		-1,
 	};
 
+	const int16_t Tables::SpanishFemaleFormant1FrequencyTable[] =
+	    {
+		739,
+		515,
+		314,
+		538,
+		336,
+		252,
+		224,
+		336,
+		224,
+		336,
+		336,
+		336,
+		336,
+		336,
+		280,
+		336,
+		336,
+		336,
+		336,
+		336,
+		336,
+		392,
+		336,
+		336,
+		336,
+		336,
+		336,
+		308,
+		504,
+		336,
+		336,
+		358,
+		336,
+		336,
+		336,
+	};
 	const int16_t Tables::FemaleFormant2FrequencyTable[] =
 	    {
 		-32712,
@@ -1964,6 +2273,44 @@ namespace SharpVox {
 		-1,
 	};
 
+	const int16_t Tables::SpanishFemaleFormant2FrequencyTable[] =
+	    {
+		1484,
+		1908,
+		2226,
+		954,
+		689,
+		848,
+		848,
+		1696,
+		1696,
+		1590,
+		1590,
+		848,
+		848,
+		689,
+		1352,
+		1696,
+		1696,
+		1802,
+		1855,
+		1802,
+		1855,
+		1378,
+		1060,
+		1696,
+		2226,
+		1590,
+		1314,
+		2120,
+		1802,
+		1802,
+		2120,
+		890,
+		848,
+		1378,
+		2120,
+	};
 	const int16_t Tables::FemaleFormant3FrequencyTable[] =
 	    {
 		3085,
@@ -2060,6 +2407,44 @@ namespace SharpVox {
 		-1,
 	};
 
+	const int16_t Tables::SpanishFemaleFormant3FrequencyTable[] =
+	    {
+		2548,
+		2756,
+		2912,
+		2600,
+		2652,
+		2392,
+		2392,
+		3224,
+		2912,
+		2392,
+		2392,
+		2392,
+		2392,
+		2392,
+		2496,
+		3224,
+		2912,
+		2496,
+		3016,
+		2496,
+		3016,
+		2392,
+		2460,
+		2444,
+		2730,
+		2392,
+		2418,
+		2392,
+		2392,
+		2392,
+		2756,
+		2392,
+		2340,
+		2808,
+		2756,
+	};
 	const int16_t Tables::FemaleBandwidth1FrequencyTable[] =
 	    {
 		82,
@@ -2156,6 +2541,44 @@ namespace SharpVox {
 		200,
 	};
 
+	const int16_t Tables::SpanishFemaleBandwidth1FrequencyTable[] =
+	    {
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		76,
+		113,
+		84,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+		126,
+	};
 	const int16_t Tables::FemaleBandwidth2FrequencyTable[] =
 	    {
 		180,
@@ -2252,6 +2675,44 @@ namespace SharpVox {
 		160,
 	};
 
+	const int16_t Tables::SpanishFemaleBandwidth2FrequencyTable[] =
+	    {
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		100,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		105,
+		158,
+		315,
+		105,
+		420,
+		158,
+		263,
+		105,
+		105,
+		105,
+		84,
+		210,
+		105,
+		105,
+	};
 	const int16_t Tables::FemaleBandwidth3FrequencyTable[] =
 	    {
 		265,
@@ -2348,6 +2809,44 @@ namespace SharpVox {
 		280,
 	};
 
+	const int16_t Tables::SpanishFemaleBandwidth3FrequencyTable[] =
+	    {
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		131,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		158,
+		110,
+		95,
+		209,
+		126,
+		105,
+		263,
+		158,
+		158,
+		158,
+		84,
+		315,
+		158,
+		158,
+	};
 	const int16_t Tables::FemaleAmplitudeVoicingVolumeTable[] =
 	    {
 		62,

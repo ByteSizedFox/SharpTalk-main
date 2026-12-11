@@ -104,6 +104,42 @@ namespace SharpVox {
 	constexpr int16_t _PT_WN_  = 110;
 	constexpr int16_t _PT_DX_  = 111;
 	constexpr int16_t _PT_KH_  = 112;
+	// Spanish phonemes, block 113-147, vowels then consonants in formant table order
+	constexpr int16_t _ES_AA_    = 113;
+	constexpr int16_t _ES_EY_    = 114;
+	constexpr int16_t _ES_IY_    = 115;
+	constexpr int16_t _ES_OW_    = 116;
+	constexpr int16_t _ES_UW_    = 117;
+	constexpr int16_t _ES_P_     = 118;
+	constexpr int16_t _ES_B_     = 119;
+	constexpr int16_t _ES_T_     = 120;
+	constexpr int16_t _ES_D_     = 121;
+	constexpr int16_t _ES_K_     = 122;
+	constexpr int16_t _ES_G_     = 123;
+	constexpr int16_t _ES_F_     = 124;
+	constexpr int16_t _ES_V_     = 125;
+	constexpr int16_t _ES_TH_    = 126;
+	constexpr int16_t _ES_DH_    = 127;
+	constexpr int16_t _ES_S_     = 128;
+	constexpr int16_t _ES_Z_     = 129;
+	constexpr int16_t _ES_SH_    = 130;
+	constexpr int16_t _ES_ZH_    = 131;
+	constexpr int16_t _ES_CH_    = 132;
+	constexpr int16_t _ES_JH_    = 133;
+	constexpr int16_t _ES_X_     = 134;
+	constexpr int16_t _ES_M_     = 135;
+	constexpr int16_t _ES_N_     = 136;
+	constexpr int16_t _ES_NY_    = 137;
+	constexpr int16_t _ES_NG_    = 138;
+	constexpr int16_t _ES_L_     = 139;
+	constexpr int16_t _ES_LY_    = 140;
+	constexpr int16_t _ES_R_     = 141;
+	constexpr int16_t _ES_RR_    = 142;
+	constexpr int16_t _ES_Y_     = 143;
+	constexpr int16_t _ES_W_     = 144;
+	constexpr int16_t _ES_BETA_  = 145;
+	constexpr int16_t _ES_GAMMA_ = 146;
+	constexpr int16_t _ES_YOD_   = 147;
 
 	// Phoneme stream opcodes, byte-typed, shared by all files that build phoneme arrays
 	constexpr uint8_t kOpStress1	= 56;
