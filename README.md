@@ -1,4 +1,4 @@
-# SharpVox TTS
+# SharpVox TTS (also known as KonTalk) 
 a cool experimental formant TTS based on old TTS papers
 
 # Acknowledgments
